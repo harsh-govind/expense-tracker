@@ -43,7 +43,7 @@ export async function pauseBudgetAction(
 
 export async function removeBudgetAction(id: string): Promise<ActionResult> {
   const user = await requireUser();
-  await removeBudget(user.id, String(id));
+  const result = await removeBudget(user.id, String(id));
   revalidatePath("/", "layout");
-  return { ok: true };
+  return result;
 }

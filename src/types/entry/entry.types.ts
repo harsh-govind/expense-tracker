@@ -67,6 +67,8 @@ export interface EntryFilters {
   categoryId: string | null;
   tagId: string | null;
   month: string | null;
+  from?: string;
+  to?: string;
   limit: number;
 }
 

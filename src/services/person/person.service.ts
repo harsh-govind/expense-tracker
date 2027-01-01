@@ -5,7 +5,7 @@ import { isDuplicateError } from "@/lib/database/prisma-errors";
 import { fromDateKey, toDateKey } from "@/lib/date/date";
 import { parseTone } from "@/lib/icon/icon-input";
 import { formatMoney } from "@/lib/money/money";
-import type { ActionResult } from "@/types/action/action.types";
+import type { ActionResult, SaveResult } from "@/types/action/action.types";
 import type {
   CreatePersonResult,
   PersonHistoryItem,
@@ -187,7 +187,7 @@ export async function removePerson(
 export async function createSettlement(
   userId: string,
   { personId, accountId, date, ...data }: SettlementInput,
-): Promise<ActionResult> {
+): Promise<SaveResult> {
   const [people, accounts] = await Promise.all([
     prisma.person.count({ where: { id: personId, userId } }),
     accountId
@@ -199,12 +199,20 @@ export async function createSettlement(
     return { ok: false, error: "That person or account no longer exists." };
   }
 
-  await prisma.settlement.create({
+  const { id } = await prisma.settlement.create({
     data: { ...data, userId, personId, accountId, date: fromDateKey(date) },
   });
-  return { ok: true };
+  return { ok: true, id };
 }
 
-export async function removeSettlement(userId: string, id: string) {
-  await prisma.settlement.deleteMany({ where: { id, userId } });
+export async function removeSettlement(
+  userId: string,
+  id: string,
+): Promise<ActionResult> {
+  const { count } = await prisma.settlement.deleteMany({
+    where: { id, userId },
+  });
+  return count
+    ? { ok: true }
+    : { ok: false, error: "That settlement no longer exists." };
 }

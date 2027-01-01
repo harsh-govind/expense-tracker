@@ -4,13 +4,14 @@ import { DEFAULT_CATEGORIES } from "@/constants/category/category.constants";
 import { prisma } from "@/lib/database/prisma";
 import { isDuplicateError } from "@/lib/database/prisma-errors";
 import { parseIcon, parseTone } from "@/lib/icon/icon-input";
-import type { ActionResult } from "@/types/action/action.types";
+import type { ActionResult, SaveResult } from "@/types/action/action.types";
 import type {
   CategoryInput,
   CategoryView,
-  SaveCategoryResult,
   TagView,
 } from "@/types/category/category.types";
+
+const MISSING_CATEGORY = "That category no longer exists.";
 
 export async function seedUser(userId: string) {
   await prisma.$transaction([
@@ -66,7 +67,7 @@ export async function saveCategory(
   userId: string,
   id: string | null,
   input: CategoryInput,
-): Promise<SaveCategoryResult> {
+): Promise<SaveResult> {
   try {
     if (!id) {
       const last = await prisma.category.findFirst({
@@ -88,7 +89,7 @@ export async function saveCategory(
     });
     return count
       ? { ok: true, id }
-      : { ok: false, error: "That category no longer exists." };
+      : { ok: false, error: MISSING_CATEGORY };
   } catch (error) {
     if (isDuplicateError(error)) {
       return { ok: false, error: "You already have a category with that name." };
@@ -135,8 +136,10 @@ export async function removeCategory(
     };
   }
 
-  await prisma.category.deleteMany({ where: { id, userId } });
-  return { ok: true };
+  const { count } = await prisma.category.deleteMany({
+    where: { id, userId },
+  });
+  return count ? { ok: true } : { ok: false, error: MISSING_CATEGORY };
 }
 
 export async function removeTag(
@@ -152,6 +155,8 @@ export async function removeTag(
     };
   }
 
-  await prisma.tag.deleteMany({ where: { id, userId } });
-  return { ok: true };
+  const { count } = await prisma.tag.deleteMany({ where: { id, userId } });
+  return count
+    ? { ok: true }
+    : { ok: false, error: "That tag no longer exists." };
 }

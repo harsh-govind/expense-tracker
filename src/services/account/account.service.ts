@@ -5,7 +5,7 @@ import { cache } from "react";
 import { prisma } from "@/lib/database/prisma";
 import { parseTone } from "@/lib/icon/icon-input";
 import type { AccountInput, AccountView } from "@/types/account/account.types";
-import type { ActionResult } from "@/types/action/action.types";
+import type { ActionResult, SaveResult } from "@/types/action/action.types";
 
 const MISSING_ACCOUNT = "That account no longer exists.";
 
@@ -96,13 +96,15 @@ async function isLinkable(userId: string, accountId: string | null) {
 export async function createAccount(
   userId: string,
   input: AccountInput,
-): Promise<ActionResult> {
+): Promise<SaveResult> {
   if (!(await isLinkable(userId, input.linkedAccountId))) {
     return { ok: false, error: "Pick one of your bank accounts." };
   }
 
-  await prisma.moneyAccount.create({ data: { ...input, userId } });
-  return { ok: true };
+  const { id } = await prisma.moneyAccount.create({
+    data: { ...input, userId },
+  });
+  return { ok: true, id };
 }
 
 export async function updateAccount(

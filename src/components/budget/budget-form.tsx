@@ -18,6 +18,7 @@ import {
 } from "@/constants/budget/budget.constants";
 import { useAction } from "@/hooks/ui/use-action";
 import { saveBudgetAction } from "@/lib/budget/budget-actions";
+import { getDefaultStart } from "@/lib/budget/budget-period";
 import { addDays } from "@/lib/date/date";
 import { parseMoney, toMoneyInput } from "@/lib/money/money";
 import type {
@@ -28,16 +29,6 @@ import type {
 const DEFAULT_ALERT = 80;
 
 const ONE_OFF_DAYS = 6;
-
-function getDefaultStart(period: BudgetPeriodName, today: string) {
-  if (period === "WEEKLY" || period === "ONCE") {
-    return today;
-  }
-
-  return period === "YEARLY"
-    ? `${today.slice(0, 4)}-01-01`
-    : `${today.slice(0, 7)}-01`;
-}
 
 function toggle(values: string[], value: string) {
   return values.includes(value)

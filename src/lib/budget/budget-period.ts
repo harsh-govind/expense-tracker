@@ -1,12 +1,23 @@
 import { BUDGET_PERIOD_MONTHS } from "@/constants/budget/budget.constants";
 import { addDays, addMonths, formatDate, fromDateKey } from "@/lib/date/date";
 import type {
+  BudgetPeriodName,
   BudgetRange,
   BudgetSchedule,
   BudgetState,
 } from "@/types/budget/budget.types";
 
 const DAY_MS = 86_400_000;
+
+export function getDefaultStart(period: BudgetPeriodName, today: string) {
+  if (period === "WEEKLY" || period === "ONCE") {
+    return today;
+  }
+
+  return period === "YEARLY"
+    ? `${today.slice(0, 4)}-01-01`
+    : `${today.slice(0, 7)}-01`;
+}
 
 export function countDays(start: string, end: string) {
   return Math.round(

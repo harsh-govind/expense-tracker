@@ -10,7 +10,7 @@ import { parseIcon, parseTone } from "@/lib/icon/icon-input";
 import { getAccounts } from "@/services/account/account.service";
 import { getCategories, getTags } from "@/services/category/category.service";
 import { getPeople } from "@/services/person/person.service";
-import type { ActionResult } from "@/types/action/action.types";
+import type { ActionResult, SaveResult } from "@/types/action/action.types";
 import type { BudgetRange, BudgetView } from "@/types/budget/budget.types";
 import type {
   EntryDraft,
@@ -84,7 +84,10 @@ export async function listEntries(userId: string, filters: EntryFilters) {
           gte: fromDateKey(`${filters.month}-01`),
           lt: fromDateKey(`${addMonths(filters.month, 1)}-01`),
         }
-      : undefined,
+      : {
+          gte: filters.from ? fromDateKey(filters.from) : undefined,
+          lte: filters.to ? fromDateKey(filters.to) : undefined,
+        },
     AND: [
       filters.accountId
         ? {
@@ -230,7 +233,7 @@ export async function saveEntry(
   userId: string,
   id: string | null,
   input: EntryInput,
-): Promise<ActionResult> {
+): Promise<SaveResult> {
   const { isMissing, category, toAccount } = await findMissingReference(
     userId,
     input,
@@ -265,7 +268,8 @@ export async function saveEntry(
   }));
 
   if (!id) {
-    await prisma.entry.create({
+    const entry = await prisma.entry.create({
+      select: { id: true },
       data: {
         ...data,
         userId,
@@ -273,7 +277,7 @@ export async function saveEntry(
         tags: { connectOrCreate: tagLinks },
       },
     });
-    return { ok: true };
+    return { ok: true, id: entry.id };
   }
 
   const count = await prisma.entry.count({ where: { id, userId } });
@@ -290,7 +294,7 @@ export async function saveEntry(
       tags: { set: [], connectOrCreate: tagLinks },
     },
   });
-  return { ok: true };
+  return { ok: true, id };
 }
 
 export async function removeEntry(

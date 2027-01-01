@@ -1,4 +1,3 @@
-import type { ActionResult } from "@/types/action/action.types";
 import type { PickerIconName } from "@/types/icon/icon.types";
 import type { ToneName } from "@/types/icon/tone.types";
 
@@ -14,10 +13,6 @@ export interface CategoryInput {
 export interface CategoryView extends CategoryInput {
   id: string;
 }
-
-export type SaveCategoryResult =
-  | { ok: true; id: string }
-  | Extract<ActionResult, { ok: false }>;
 
 export interface TagView {
   id: string;

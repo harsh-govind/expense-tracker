@@ -10,13 +10,12 @@ import {
   reorderCategories,
   saveCategory,
 } from "@/services/category/category.service";
-import type { ActionResult } from "@/types/action/action.types";
-import type { SaveCategoryResult } from "@/types/category/category.types";
+import type { ActionResult, SaveResult } from "@/types/action/action.types";
 
 export async function saveCategoryAction(
   id: string | null,
   input: unknown,
-): Promise<SaveCategoryResult> {
+): Promise<SaveResult> {
   const user = await requireUser();
   const parsed = parseCategoryInput(input);
 

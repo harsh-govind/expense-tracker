@@ -15,7 +15,7 @@ import { fromDateKey, toDateKey, todayKey } from "@/lib/date/date";
 import { parseIcon, parseTone } from "@/lib/icon/icon-input";
 import { getAccounts } from "@/services/account/account.service";
 import { getCategories, getTags } from "@/services/category/category.service";
-import type { ActionResult } from "@/types/action/action.types";
+import type { ActionResult, SaveResult } from "@/types/action/action.types";
 import type {
   BudgetFormOptions,
   BudgetInput,
@@ -185,7 +185,7 @@ export async function saveBudget(
   userId: string,
   id: string | null,
   input: BudgetInput,
-): Promise<ActionResult> {
+): Promise<SaveResult> {
   const { amount, categoryIds, accountIds, tags, startsOn, endsOn, ...fields } =
     input;
   const [categories, accounts, existing] = await Promise.all([
@@ -242,7 +242,8 @@ export async function saveBudget(
   }));
 
   if (!id || !existing) {
-    await prisma.budget.create({
+    const budget = await prisma.budget.create({
+      select: { id: true },
       data: {
         ...data,
         userId,
@@ -252,7 +253,7 @@ export async function saveBudget(
         limits: { create: { startsOn: data.startsOn, amount } },
       },
     });
-    return { ok: true };
+    return { ok: true, id: budget.id };
   }
 
   const isSameSchedule =
@@ -277,7 +278,7 @@ export async function saveBudget(
       },
     },
   });
-  return { ok: true };
+  return { ok: true, id };
 }
 
 export async function pauseBudget(
@@ -292,6 +293,10 @@ export async function pauseBudget(
   return count ? { ok: true } : { ok: false, error: MISSING_BUDGET };
 }
 
-export async function removeBudget(userId: string, id: string) {
-  await prisma.budget.deleteMany({ where: { id, userId } });
+export async function removeBudget(
+  userId: string,
+  id: string,
+): Promise<ActionResult> {
+  const { count } = await prisma.budget.deleteMany({ where: { id, userId } });
+  return count ? { ok: true } : { ok: false, error: MISSING_BUDGET };
 }

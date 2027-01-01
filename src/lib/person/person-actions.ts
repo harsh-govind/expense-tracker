@@ -71,7 +71,7 @@ export async function removeSettlementAction(
   id: string,
 ): Promise<ActionResult> {
   const user = await requireUser();
-  await removeSettlement(user.id, String(id));
+  const result = await removeSettlement(user.id, String(id));
   revalidatePath("/", "layout");
-  return { ok: true };
+  return result;
 }
