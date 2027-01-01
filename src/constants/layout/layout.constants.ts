@@ -13,5 +13,6 @@ export const SIDEBAR_ITEMS: NavItem[] = [
   { label: "Budgets", href: APP_ROUTES.budgets, icon: "budget" },
   { label: "Accounts", href: APP_ROUTES.accounts, icon: "wallet" },
   { label: "Categories", href: APP_ROUTES.categories, icon: "other" },
+  { label: "History", href: APP_ROUTES.history, icon: "history" },
   { label: "Settings", href: APP_ROUTES.settings, icon: "settings" },
 ];
