@@ -5,7 +5,8 @@ import { toast } from "sonner";
 
 import { TonePicker } from "@/components/icon/icon-picker";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select } from "@/components/ui/field";
+import { Field, Input } from "@/components/ui/field";
+import { Select } from "@/components/ui/select";
 import {
   ACCOUNT_NAME_LENGTH,
   ACCOUNT_TYPE_NAMES,
@@ -66,14 +67,12 @@ export function AccountForm({ account, banks, onDone }: AccountFormProps) {
         <Field label="Type">
           <Select
             value={type}
-            onChange={(event) => setType(event.target.value as AccountTypeName)}
-          >
-            {ACCOUNT_TYPE_NAMES.map((name) => (
-              <option key={name} value={name}>
-                {ACCOUNT_TYPES[name].label}
-              </option>
-            ))}
-          </Select>
+            options={ACCOUNT_TYPE_NAMES.map((name) => ({
+              value: name,
+              label: ACCOUNT_TYPES[name].label,
+            }))}
+            onChange={setType}
+          />
         </Field>
       )}
       <Field label="Name">
@@ -97,14 +96,9 @@ export function AccountForm({ account, banks, onDone }: AccountFormProps) {
           <Select
             name="linkedAccountId"
             defaultValue={account?.linkedAccountId ?? banks[0]?.id}
+            options={banks.map(({ id, name }) => ({ value: id, label: name }))}
             disabled={!banks.length}
-          >
-            {banks.map((bank) => (
-              <option key={bank.id} value={bank.id}>
-                {bank.name}
-              </option>
-            ))}
-          </Select>
+          />
         </Field>
       ) : (
         <Field

@@ -13,8 +13,9 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
-import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { Field, Input, Textarea } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/segmented";
+import { Select } from "@/components/ui/select";
 import { ACCOUNT_TYPES } from "@/constants/account/account.constants";
 import { APP_CURRENCY_SYMBOL, APP_ROUTES } from "@/constants/app/app.constants";
 import {
@@ -134,12 +135,10 @@ export function EntryForm({ entry, options }: EntryFormProps) {
     );
   }
 
-  const accountOptions = accounts.map((account) => (
-    <option key={account.id} value={account.id}>
-      {account.name}
-      {account.lastFour ? ` •• ${account.lastFour}` : ""}
-    </option>
-  ));
+  const accountOptions = accounts.map(({ id, name, lastFour }) => ({
+    value: id,
+    label: lastFour ? `${name} •• ${lastFour}` : name,
+  }));
 
   return (
     <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
@@ -234,11 +233,10 @@ export function EntryForm({ entry, options }: EntryFormProps) {
           >
             <Select
               value={accountId ?? ""}
-              onChange={(event) => setAccountId(event.target.value)}
+              options={accountOptions}
+              onChange={setAccountId}
               required
-            >
-              {accountOptions}
-            </Select>
+            />
           </Field>
         )}
         {isTransfer ? (
@@ -253,11 +251,10 @@ export function EntryForm({ entry, options }: EntryFormProps) {
           >
             <Select
               value={toAccountId ?? ""}
-              onChange={(event) => setToAccountId(event.target.value)}
+              options={accountOptions}
+              onChange={setToAccountId}
               required
-            >
-              {accountOptions}
-            </Select>
+            />
           </Field>
         ) : null}
         <div className="grid gap-1.5">

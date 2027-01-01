@@ -4,8 +4,9 @@ import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select } from "@/components/ui/field";
+import { Field, Input } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/segmented";
+import { Select } from "@/components/ui/select";
 import { SETTLEMENT_NOTE_LENGTH } from "@/constants/person/person.constants";
 import { useAction } from "@/hooks/ui/use-action";
 import { parseMoney, toMoneyInput } from "@/lib/money/money";
@@ -72,14 +73,14 @@ export function SettleForm({
         />
       </Field>
       <Field label={direction === "PAID" ? "From account" : "Into account"}>
-        <Select name="accountId" defaultValue={accounts[0]?.id ?? ""}>
-          {accounts.map((account) => (
-            <option key={account.id} value={account.id}>
-              {account.name}
-            </option>
-          ))}
-          <option value="">Don&apos;t change any account</option>
-        </Select>
+        <Select
+          name="accountId"
+          defaultValue={accounts[0]?.id ?? ""}
+          options={[
+            ...accounts.map(({ id, name }) => ({ value: id, label: name })),
+            { value: "", label: "Don't change any account" },
+          ]}
+        />
       </Field>
       <Field label="Date">
         <Input name="date" type="date" defaultValue={today} required />

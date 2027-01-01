@@ -1,14 +1,14 @@
 import type { SplitModeName } from "@/types/split/split.types";
 import type { EntryTypeName } from "@/types/entry/entry.types";
-import type { SegmentedOption } from "@/types/ui/ui.types";
+import type { Option } from "@/types/ui/ui.types";
 
-export const ENTRY_TYPES: readonly SegmentedOption<EntryTypeName>[] = [
+export const ENTRY_TYPES: readonly Option<EntryTypeName>[] = [
   { value: "EXPENSE", label: "Expense" },
   { value: "INCOME", label: "Income" },
   { value: "TRANSFER", label: "Transfer" },
 ];
 
-export const SPLIT_MODES: readonly SegmentedOption<SplitModeName>[] = [
+export const SPLIT_MODES: readonly Option<SplitModeName>[] = [
   { value: "EQUAL", label: "Equally" },
   { value: "PERCENT", label: "By %" },
   { value: "EXACT", label: "By amount" },

@@ -4,8 +4,9 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
-import { Field, Input, Select } from "@/components/ui/field";
+import { Field, Input } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/segmented";
+import { Select } from "@/components/ui/select";
 import { SPLIT_ME, SPLIT_MODES } from "@/constants/entry/entry.constants";
 import { TONES } from "@/constants/icon/tone.constants";
 import { PERSON_NAME_LENGTH } from "@/constants/person/person.constants";
@@ -148,17 +149,9 @@ export function SplitEditor({
       <Field label="Paid by">
         <Select
           value={paidById ?? SPLIT_ME}
-          onChange={(event) => {
-            const id = event.target.value;
-            onPaidByChange(id === SPLIT_ME ? null : id);
-          }}
-        >
-          {options.map((person) => (
-            <option key={person.id} value={person.id}>
-              {person.name}
-            </option>
-          ))}
-        </Select>
+          options={options.map(({ id, name }) => ({ value: id, label: name }))}
+          onChange={(id) => onPaidByChange(id === SPLIT_ME ? null : id)}
+        />
       </Field>
       <Segmented
         label="How to split"

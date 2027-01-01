@@ -4,12 +4,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useTransition } from "react";
 
 import { Icon } from "@/components/icon/icon";
-import { Input, Select } from "@/components/ui/field";
+import { Input } from "@/components/ui/field";
+import { Select } from "@/components/ui/select";
 import { ENTRY_TYPES } from "@/constants/entry/entry.constants";
 import { formatDate } from "@/lib/date/date";
 import type { EntryFiltersProps } from "@/types/entry/entry.types";
 
-const SELECT_CLASSES = "max-w-44 shrink-0";
+const SELECT_CLASSES = "w-auto! max-w-44 shrink-0";
 
 export function EntryFilters({
   filters,
@@ -34,14 +35,17 @@ export function EntryFilters({
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  function apply() {
+  function apply(changed: Record<string, string> = {}) {
     if (!form.current) {
       return;
     }
 
     const params = new URLSearchParams();
 
-    for (const [key, value] of new FormData(form.current)) {
+    for (const [key, value] of Object.entries({
+      ...Object.fromEntries(new FormData(form.current)),
+      ...changed,
+    })) {
       if (typeof value === "string" && value.trim()) {
         params.set(key, value.trim());
       }
@@ -75,7 +79,7 @@ export function EntryFilters({
           defaultValue={filters.query}
           onChange={() => {
             window.clearTimeout(timer.current);
-            timer.current = window.setTimeout(apply, 300);
+            timer.current = window.setTimeout(() => apply(), 300);
           }}
           className="pl-10.5"
         />
@@ -85,74 +89,64 @@ export function EntryFilters({
           name="month"
           aria-label="Month"
           defaultValue={filters.month ?? ""}
-          onChange={apply}
+          options={[
+            { value: "", label: "All time" },
+            ...months.map((month) => ({
+              value: month,
+              label: formatDate(`${month}-01`, {
+                month: "short",
+                year: "numeric",
+              }),
+            })),
+          ]}
+          onChange={(month) => apply({ month })}
           className={SELECT_CLASSES}
-        >
-          <option value="">All time</option>
-          {months.map((month) => (
-            <option key={month} value={month}>
-              {formatDate(`${month}-01`, { month: "short", year: "numeric" })}
-            </option>
-          ))}
-        </Select>
+        />
         <Select
           name="type"
           aria-label="Type"
           defaultValue={filters.type ?? ""}
-          onChange={apply}
+          options={[{ value: "", label: "All types" }, ...ENTRY_TYPES]}
+          onChange={(type) => apply({ type })}
           className={SELECT_CLASSES}
-        >
-          <option value="">All types</option>
-          {ENTRY_TYPES.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </Select>
+        />
         <Select
           name="category"
           aria-label="Category"
           defaultValue={filters.categoryId ?? ""}
-          onChange={apply}
+          options={[
+            { value: "", label: "All categories" },
+            ...categories.map(({ id, name, type }) => ({
+              value: id,
+              label: type === "INCOME" ? `${name} (income)` : name,
+            })),
+          ]}
+          onChange={(category) => apply({ category })}
           className={SELECT_CLASSES}
-        >
-          <option value="">All categories</option>
-          {categories.map(({ id, name, type }) => (
-            <option key={id} value={id}>
-              {name}
-              {type === "INCOME" ? " (income)" : ""}
-            </option>
-          ))}
-        </Select>
+        />
         <Select
           name="account"
           aria-label="Account"
           defaultValue={filters.accountId ?? ""}
-          onChange={apply}
+          options={[
+            { value: "", label: "All accounts" },
+            ...accounts.map(({ id, name }) => ({ value: id, label: name })),
+          ]}
+          onChange={(account) => apply({ account })}
           className={SELECT_CLASSES}
-        >
-          <option value="">All accounts</option>
-          {accounts.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </Select>
+        />
         {tags.length ? (
           <Select
             name="tag"
             aria-label="Tag"
             defaultValue={filters.tagId ?? ""}
-            onChange={apply}
+            options={[
+              { value: "", label: "All tags" },
+              ...tags.map(({ id, name }) => ({ value: id, label: `#${name}` })),
+            ]}
+            onChange={(tag) => apply({ tag })}
             className={SELECT_CLASSES}
-          >
-            <option value="">All tags</option>
-            {tags.map(({ id, name }) => (
-              <option key={id} value={id}>
-                #{name}
-              </option>
-            ))}
-          </Select>
+          />
         ) : null}
         {hasFilters ? (
           <a

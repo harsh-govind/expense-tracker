@@ -2,11 +2,15 @@ import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
   ReactNode,
-  SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonVariant =
+  | "primary"
+  | "secondary"
+  | "ghost"
+  | "danger"
+  | "destructive";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -21,19 +25,29 @@ export interface FieldProps {
 
 export type InputProps = InputHTMLAttributes<HTMLInputElement>;
 
-export type SelectProps = SelectHTMLAttributes<HTMLSelectElement>;
-
 export type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement>;
 
-export interface SegmentedOption<Value extends string> {
+export interface Option<Value extends string> {
   value: Value;
   label: string;
+}
+
+export interface SelectProps<Value extends string> {
+  options: readonly Option<Value>[];
+  name?: string;
+  value?: Value;
+  defaultValue?: Value;
+  disabled?: boolean;
+  required?: boolean;
+  className?: string;
+  "aria-label"?: string;
+  onChange?: (value: Value) => void;
 }
 
 export interface SegmentedProps<Value extends string> {
   label: string;
   value: Value;
-  options: readonly SegmentedOption<Value>[];
+  options: readonly Option<Value>[];
   onChange: (value: Value) => void;
 }
 
@@ -46,6 +60,23 @@ export interface SheetProps {
   isOpen: boolean;
   onClose: () => void;
   children: ReactNode;
+}
+
+export interface ConfirmDialogProps {
+  question: string;
+  isOpen: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+}
+
+export interface ToggleProps {
+  isOn: boolean;
+  onChange: (isOn: boolean) => void;
+}
+
+export interface DatePickerProps {
+  value: string;
+  onChange: (value: string) => void;
 }
 
 export interface CardProps {
