@@ -319,7 +319,9 @@ export function EntryForm({ entry, options }: EntryFormProps) {
 
       <details
         className="group rounded-2xl border bg-surface"
-        open={Boolean(entry && (tags.length || description || icon))}
+        open={Boolean(
+          entry?.tags.length || entry?.description || entry?.icon,
+        )}
       >
         <summary className="flex min-h-13 list-none items-center justify-between px-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
           Tags, note and icon
