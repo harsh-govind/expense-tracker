@@ -38,6 +38,7 @@ Open http://localhost:4100.
 | `BETTER_AUTH_URL` | The address you open the app from |
 | `TRUSTED_ORIGINS` | Optional. Other addresses you open it from, comma separated |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Google OAuth client with the redirect URI `<BETTER_AUTH_URL>/api/auth/callback/google`. Without them the Google button is hidden |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN`, `EMAIL_FROM` | Optional. Sends password reset emails with Cloudflare Email Sending. The token needs "Email Sending: Edit", and the sender must be on a domain set up for sending. The free Workers plan only sends to verified addresses. Without them "Forgot password?" is hidden, except in development, where the link is printed in the terminal |
 
 ## On your phone
 
