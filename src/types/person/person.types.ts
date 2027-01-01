@@ -49,6 +49,12 @@ export interface PeopleManagerProps {
   people: PersonView[];
 }
 
+export interface PersonPickerProps {
+  people: PersonView[];
+  selected: string[];
+  onChange: (selected: string[]) => void;
+}
+
 export interface PersonFormProps {
   person: PersonView | null;
   onDone: () => void;

@@ -1,22 +1,17 @@
 "use client";
 
-import { useState } from "react";
-
-import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/icon/icon";
+import { PersonPicker } from "@/components/person/person-picker";
 import { Chip } from "@/components/ui/chip";
 import { Field, Input } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/segmented";
 import { Select } from "@/components/ui/select";
 import { SPLIT_ME, SPLIT_MODES } from "@/constants/entry/entry.constants";
-import { TONES } from "@/constants/icon/tone.constants";
-import { PERSON_NAME_LENGTH } from "@/constants/person/person.constants";
-import { useAction } from "@/hooks/ui/use-action";
 import {
   formatMoney,
   parseMoney,
   toMoneyInput,
 } from "@/lib/money/money";
-import { createPersonAction } from "@/lib/person/person-actions";
 import { FULL_PERCENT, splitAmount } from "@/lib/split/split";
 import { getEvenValues } from "@/lib/split/split-values";
 import type { SplitEditorProps } from "@/types/entry/entry.types";
@@ -34,9 +29,8 @@ export function SplitEditor({
   onSelectedChange,
   onValuesChange,
 }: SplitEditorProps) {
-  const { isPending, run } = useAction();
-  const [name, setName] = useState("");
   const options = [{ id: SPLIT_ME, name: "You" }, ...people];
+  const includesMe = selected.includes(SPLIT_ME);
   const members = options.filter(({ id }) => selected.includes(id));
   const target = mode === "PERCENT" ? FULL_PERCENT : amount;
   const split = splitAmount(
@@ -79,20 +73,12 @@ export function SplitEditor({
     onValuesChange(next);
   }
 
-  function addPerson() {
-    run(async () => {
-      const result = await createPersonAction({
-        name,
-        tone: TONES[people.length % TONES.length],
-      });
-
-      if (result.ok) {
-        setName("");
-        select([...selected, result.person.id]);
-      }
-
-      return result;
-    });
+  function toggle(id: string) {
+    select(
+      selected.includes(id)
+        ? selected.filter((other) => other !== id)
+        : [...selected, id],
+    );
   }
 
   function getShare(id: string) {
@@ -104,48 +90,29 @@ export function SplitEditor({
   return (
     <div className="grid gap-4">
       <div role="group" aria-label="Who's in" className="flex flex-wrap gap-2">
-        {options.map((person) => (
-          <Chip
-            key={person.id}
-            isSelected={selected.includes(person.id)}
-            onClick={() =>
-              select(
-                selected.includes(person.id)
-                  ? selected.filter((id) => id !== person.id)
-                  : [...selected, person.id],
-              )
-            }
-          >
-            {person.name}
-          </Chip>
-        ))}
+        <Chip isSelected={includesMe} onClick={() => toggle(SPLIT_ME)}>
+          You
+        </Chip>
+        {members
+          .filter(({ id }) => id !== SPLIT_ME)
+          .map(({ id, name }) => (
+            <Chip
+              key={id}
+              isSelected
+              aria-label={`Remove ${name}`}
+              aria-pressed={undefined}
+              onClick={() => toggle(id)}
+            >
+              {name}
+              <Icon name="close" className="size-4" />
+            </Chip>
+          ))}
       </div>
-      <div className="flex gap-2">
-        <Input
-          aria-label="New person"
-          placeholder="Add someone new"
-          value={name}
-          maxLength={PERSON_NAME_LENGTH}
-          onChange={(event) => setName(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-
-              if (name.trim() && !isPending) {
-                addPerson();
-              }
-            }
-          }}
-        />
-        <Button
-          variant="secondary"
-          disabled={!name.trim()}
-          isPending={isPending}
-          onClick={addPerson}
-        >
-          Add
-        </Button>
-      </div>
+      <PersonPicker
+        people={people}
+        selected={selected.filter((id) => id !== SPLIT_ME)}
+        onChange={(ids) => select(includesMe ? [SPLIT_ME, ...ids] : ids)}
+      />
       <Field label="Paid by">
         <Select
           value={paidById ?? SPLIT_ME}
