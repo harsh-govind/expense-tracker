@@ -76,7 +76,7 @@ export const DATA_TOOLS = [
   defineTool({
     name: "import_entries",
     title: "Add many entries",
-    description: `Add many expenses, income rows and transfers in one go, for example from a statement or a list of past transactions. Send either csv (up to ${IMPORT_CSV_MAX_ROWS} rows, shortest for long lists) or entries (up to ${IMPORT_MAX_ROWS}). Each row can have its own account, note and tags. If any row is wrong, nothing is added and every problem is listed. Rows already in that account on the same date with the same amount are skipped and listed. undo_import removes them all.`,
+    description: `Add many expenses, income rows and transfers in one go, for example from a statement or a list of past transactions. Send either content, which is CSV text (up to ${IMPORT_CSV_MAX_ROWS} rows, shortest for long lists) or entries (up to ${IMPORT_MAX_ROWS}). Each row can have its own account, note and tags. If any row is wrong, nothing is added and every problem is listed. Rows already in that account on the same date with the same amount are skipped and listed. undo_import removes them all.`,
     kind: "add",
     input: z.strictObject({
       account: referenceSchema
@@ -94,7 +94,7 @@ export const DATA_TOOLS = [
           "true keeps them in the log only, so balances, budgets and analytics don't change",
         ),
       skip_duplicates: z.boolean().default(true),
-      csv: z
+      content: z
         .string()
         .min(1)
         .max(IMPORT_CSV_MAX_CHARACTERS)
@@ -102,6 +102,12 @@ export const DATA_TOOLS = [
         .describe(
           `CSV text with a header row. Columns, in any order: ${IMPORT_CSV_COLUMNS.join(", ")}. date, amount and title are needed. They mean the same as in entries. Separate tags with ; and put double quotes around text that has a comma`,
         ),
+      csv: z
+        .string()
+        .min(1)
+        .max(IMPORT_CSV_MAX_CHARACTERS)
+        .optional()
+        .describe("The old name for content. Use content instead"),
       entries: z
         .array(importEntrySchema)
         .min(1)
@@ -109,8 +115,10 @@ export const DATA_TOOLS = [
         .optional(),
     }),
     run: async (userId, input) => {
-      if ((input.csv === undefined) === (input.entries === undefined)) {
-        throw new McpToolError("Send either csv or entries.");
+      const sources = [input.content, input.csv, input.entries];
+
+      if (sources.filter((source) => source !== undefined).length !== 1) {
+        throw new McpToolError("Send either content or entries, not both.");
       }
 
       const [accounts, categories] = await Promise.all([
@@ -120,7 +128,8 @@ export const DATA_TOOLS = [
       const fallback = input.account
         ? pick(accounts, input.account, "account")
         : null;
-      const entries = input.entries ?? readImportCsv(input.csv ?? "");
+      const entries =
+        input.entries ?? readImportCsv(input.content ?? input.csv ?? "");
       const rows = mapRows(entries, (entry) => {
         const { type, category } = entry;
         const isTransfer = type === "TRANSFER";
