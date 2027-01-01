@@ -1,9 +1,17 @@
 import { z } from "zod";
 
 import { MAX_AMOUNT } from "@/lib/money/money";
-import type { McpTool, McpToolDefinition } from "@/types/mcp/mcp.types";
+import type {
+  McpContent,
+  McpTool,
+  McpToolDefinition,
+} from "@/types/mcp/mcp.types";
 
 export class McpToolError extends Error {}
+
+export class McpFile {
+  constructor(readonly content: McpContent) {}
+}
 
 export function defineTool<Input extends z.ZodObject>(
   tool: McpToolDefinition<Input>,

@@ -5,22 +5,38 @@ import { revalidatePath } from "next/cache";
 
 import { APP_NAME } from "@/constants/app/app.constants";
 import { MCP_INSTRUCTIONS } from "@/constants/mcp/mcp.constants";
-import { McpToolError } from "@/lib/mcp/mcp-tool";
+import { McpFile, McpToolError } from "@/lib/mcp/mcp-tool";
 import { runAsConnectedApp } from "@/services/history/history-actor";
 import { MCP_TOOLS } from "@/services/mcp/mcp-tools";
 import { writeMcpLog } from "@/services/mcp/mcp-log.service";
-import type { McpClient, McpTool } from "@/types/mcp/mcp.types";
+import type { McpClient, McpContent, McpTool } from "@/types/mcp/mcp.types";
+
+const LOGGED_TEXT = 2000;
+
+function redact(input: unknown) {
+  return JSON.parse(
+    JSON.stringify(input ?? {}, (_key, value) =>
+      typeof value === "string" && value.length > LOGGED_TEXT
+        ? `${value.slice(0, 40)}… (${value.length} characters)`
+        : value,
+    ),
+  );
+}
 
 async function callTool(client: McpClient, tool: McpTool, input: unknown) {
   const startedAt = Date.now();
   const isChange = tool.kind !== "read";
   let error: string | null = null;
-  let text = "";
+  let content: McpContent[] = [];
 
   try {
-    text = JSON.stringify(
-      await runAsConnectedApp(client, () => tool.run(client.userId, input)),
+    const result = await runAsConnectedApp(client, () =>
+      tool.run(client.userId, input),
     );
+    content =
+      result instanceof McpFile
+        ? [result.content]
+        : [{ type: "text", text: JSON.stringify(result) }];
 
     if (isChange) {
       revalidatePath("/", "layout");
@@ -39,13 +55,13 @@ async function callTool(client: McpClient, tool: McpTool, input: unknown) {
   await writeMcpLog(client, {
     tool: tool.name,
     isChange,
-    input,
+    input: redact(input),
     error,
     durationMs: Date.now() - startedAt,
   }).catch((reason) => console.error("MCP log failed", reason));
 
   return {
-    content: [{ type: "text" as const, text: error ?? text }],
+    content: error ? [{ type: "text" as const, text: error }] : content,
     isError: error !== null,
   };
 }

@@ -4,6 +4,14 @@ import type { MCP_LOG_FILTERS } from "@/constants/mcp/mcp.constants";
 
 export type McpToolKind = "read" | "add" | "change" | "remove";
 
+export type McpContent =
+  | { type: "text"; text: string }
+  | { type: "image"; data: string; mimeType: string }
+  | {
+      type: "resource";
+      resource: { uri: string; mimeType: string; blob: string };
+    };
+
 export interface McpTool {
   name: string;
   title: string;

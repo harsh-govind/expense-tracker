@@ -13,6 +13,7 @@ import {
   deleteAttachmentFile,
   putAttachmentFile,
 } from "@/services/attachment/attachment-storage";
+import { track } from "@/services/history/history-recorder";
 import type {
   AttachmentLink,
   AttachmentView,
@@ -23,7 +24,9 @@ const PURGE_BATCH = 50;
 export async function addAttachment(
   userId: string,
   file: File,
-): Promise<{ ok: true; attachment: AttachmentView } | { ok: false; error: string }> {
+): Promise<
+  { ok: true; attachment: AttachmentView } | { ok: false; error: string }
+> {
   if (file.size > ATTACHMENT_MAX_BYTES) {
     return { ok: false, error: "That file is over 10 MB." };
   }
@@ -93,4 +96,48 @@ export async function purgeAttachments(today: string) {
     await deleteAttachmentFile(userId, id);
     await prisma.attachment.deleteMany({ where: { id, entryId: null } });
   }
+}
+
+export async function updateAttachment(
+  userId: string,
+  id: string,
+  change: { kind: string } | { entryId: null },
+) {
+  const attachment = await prisma.attachment.findFirst({
+    where: { id, userId, entryId: { not: null } },
+    select: { entryId: true },
+  });
+
+  if (!attachment?.entryId) {
+    return { ok: false as const, error: "That attachment no longer exists." };
+  }
+
+  return track(userId, "ENTRY", attachment.entryId, async () => {
+    await prisma.attachment.updateMany({
+      where: { id, userId },
+      data:
+        "kind" in change ? change : { entryId: null, detachedAt: new Date() },
+    });
+    return { ok: true as const };
+  });
+}
+
+export function attachToEntry(
+  userId: string,
+  entryId: string,
+  { id, kind }: AttachmentLink,
+) {
+  return track(userId, "ENTRY", entryId, async () => {
+    const count = await prisma.entry.count({ where: { id: entryId, userId } });
+
+    if (!count) {
+      return { ok: false as const, error: "That entry no longer exists." };
+    }
+
+    await prisma.attachment.updateMany({
+      where: { id, userId, entryId: null },
+      data: { entryId, kind, detachedAt: null },
+    });
+    return { ok: true as const };
+  });
 }

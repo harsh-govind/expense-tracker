@@ -26,6 +26,7 @@ import {
   getEntryDraft,
   getEntryFormOptions,
   listEntries,
+  markEntries,
   removeEntry,
   saveEntry,
 } from "@/services/entry/entry.service";
@@ -78,6 +79,12 @@ const fields = {
     .optional()
     .describe("Replaces all tags. New ones are created."),
   split: splitSchema.nullable().optional(),
+  just_a_record: z
+    .boolean()
+    .optional()
+    .describe(
+      "true keeps it in the log only. It never counts in balances, budgets, analytics or what people owe. Use it for past transactions the person only wants to keep.",
+    ),
 };
 
 export const entrySchema = z.strictObject(fields);
@@ -97,7 +104,12 @@ export function describeEntry(entry: EntryDraft, options: EntryFormOptions) {
     to_account: nameOf(options.accounts, entry.toAccountId),
     category: nameOf(options.categories, entry.categoryId),
     tags: entry.tags,
-    attachments: entry.attachments.map(({ name, kind }) => ({ name, type: kind })),
+    just_a_record: entry.isRecord,
+    attachments: entry.attachments.map(({ id, name, kind }) => ({
+      id,
+      name,
+      type: kind,
+    })),
     split: entry.splitMode
       ? {
           mode: entry.splitMode,
@@ -147,6 +159,7 @@ export function buildEntryFields(
       : input.category === null || (entry && entry.type !== type)
         ? null
         : entry?.categoryId,
+    isRecord: input.just_a_record ?? entry?.isRecord ?? false,
     tags: input.tags ?? entry?.tags,
     paidById: split
       ? personId(split.paid_by)
@@ -213,6 +226,10 @@ export const ENTRY_TOOLS = [
       account: referenceSchema.optional(),
       category: referenceSchema.optional(),
       tag: referenceSchema.optional(),
+      just_a_record: z
+        .boolean()
+        .optional()
+        .describe("true for records only, false for entries that count"),
       from: dateSchema.optional(),
       to: dateSchema.optional().describe("Included. YYYY-MM-DD"),
       limit: z.int().min(1).max(200).default(50),
@@ -231,6 +248,7 @@ export const ENTRY_TOOLS = [
         tagId: input.tag
           ? pick(tags, input.tag.replace(/^#/, ""), "tag").id
           : null,
+        isRecord: input.just_a_record ?? null,
         from: input.from,
         to: input.to,
         limit: input.limit,
@@ -245,6 +263,7 @@ export const ENTRY_TOOLS = [
             date,
             amount,
             myShare,
+            isRecord,
             detail,
             tags: names,
           }) => ({
@@ -254,6 +273,7 @@ export const ENTRY_TOOLS = [
             date,
             amount: toRupees(amount),
             my_share: toRupees(myShare),
+            just_a_record: isRecord,
             detail,
             tags: names,
           }),
@@ -291,6 +311,20 @@ export const ENTRY_TOOLS = [
     input: entrySchema.extend({ id: idSchema }),
     run: async (userId, { id, ...input }) =>
       writeEntry(userId, await findEntry(userId, id), input),
+  }),
+  defineTool({
+    name: "mark_entries",
+    title: "Mark entries as records",
+    description:
+      "Turn just_a_record on or off for many entries at once. Records stay in the log and count nowhere.",
+    kind: "change",
+    input: z.strictObject({
+      ids: z.array(idSchema).min(1).max(500),
+      just_a_record: z.boolean(),
+    }),
+    run: async (userId, { ids, just_a_record }) => ({
+      changed: await markEntries(userId, ids, just_a_record),
+    }),
   }),
   defineTool({
     name: "delete_entry",

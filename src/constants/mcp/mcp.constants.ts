@@ -25,4 +25,5 @@ export const MCP_INSTRUCTIONS = `Manage the signed-in person's expense tracker.
 - Accounts, categories and people can be given by name or id. Entries, settlements and budgets need an id.
 - Paying a credit card bill or moving money between accounts is a TRANSFER, not an expense.
 - When an expense is split, my_share is what counts as the person's own spending.
+- just_a_record entries are kept in the log only and count nowhere. For past transactions, ask whether they should count.
 - Check with the person before deleting anything they didn't ask you to delete.`;
