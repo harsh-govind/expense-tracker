@@ -12,6 +12,7 @@ Track spending, split it with people and see where it goes. Works on the web and
 - **Budgets**: cap all spending or any mix of categories, tags and accounts. Repeat weekly, monthly, every 3 months or yearly from any date, or run once. Carry over what's left, get warned before you go over, and look back at past periods.
 - **Analytics**: spending by day or month, category, account and tag, and income against spending. Split expenses count only your share.
 - **MCP**: connect Claude or any MCP app and manage everything by asking. You sign in, choose view only or changes, see a log of every call and disconnect at any time.
+- **History**: every addition, edit, deletion and sign-in, by you or a connected app, with a year of activity, a commit graph and line by line diffs.
 
 ## Stack
 
