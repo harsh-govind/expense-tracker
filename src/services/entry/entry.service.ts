@@ -1,0 +1,286 @@
+import "server-only";
+
+import type { Prisma } from "@/generated/prisma/client";
+import { ACCOUNT_TYPES } from "@/constants/account/account.constants";
+import { prisma } from "@/lib/database/prisma";
+import { addMonths, fromDateKey, toDateKey, todayKey } from "@/lib/date/date";
+import { parseIcon, parseTone } from "@/lib/icon/icon-input";
+import { getAccounts } from "@/services/account/account.service";
+import { getCategories, getTags } from "@/services/category/category.service";
+import { getPeople } from "@/services/person/person.service";
+import type { ActionResult } from "@/types/action/action.types";
+import type {
+  EntryDraft,
+  EntryFilters,
+  EntryFormOptions,
+  EntryInput,
+  EntryView,
+} from "@/types/entry/entry.types";
+
+const MISSING_ENTRY = "That entry no longer exists.";
+
+const ENTRY_INCLUDE = {
+  account: { select: { name: true } },
+  toAccount: { select: { name: true, type: true } },
+  category: { select: { name: true, icon: true, tone: true } },
+  paidBy: { select: { name: true } },
+  tags: { select: { name: true }, orderBy: { name: "asc" } },
+} satisfies Prisma.EntryInclude;
+
+type EntryRow = Prisma.EntryGetPayload<{ include: typeof ENTRY_INCLUDE }>;
+
+function toEntryView(entry: EntryRow): EntryView {
+  const source = entry.paidBy
+    ? `${entry.paidBy.name} paid`
+    : (entry.account?.name ?? "");
+  const detail =
+    entry.type === "TRANSFER"
+      ? `${source} → ${entry.toAccount?.name ?? ""}`
+      : [entry.category?.name, source].filter(Boolean).join(" · ");
+
+  return {
+    id: entry.id,
+    type: entry.type,
+    title: entry.title,
+    icon:
+      parseIcon(entry.icon) ??
+      (entry.type === "TRANSFER"
+        ? "transfer"
+        : (parseIcon(entry.category?.icon) ?? "other")),
+    tone: parseTone(entry.category?.tone),
+    amount: Number(entry.amount),
+    myShare: Number(entry.myShare),
+    date: toDateKey(entry.date),
+    detail,
+    tags: entry.tags.map(({ name }) => name),
+  };
+}
+
+export async function listEntries(userId: string, filters: EntryFilters) {
+  const contains = { contains: filters.query, mode: "insensitive" } as const;
+  const where: Prisma.EntryWhereInput = {
+    userId,
+    type: filters.type ?? undefined,
+    categoryId: filters.categoryId ?? undefined,
+    tags: filters.tagId ? { some: { id: filters.tagId } } : undefined,
+    date: filters.month
+      ? {
+          gte: fromDateKey(`${filters.month}-01`),
+          lt: fromDateKey(`${addMonths(filters.month, 1)}-01`),
+        }
+      : undefined,
+    AND: [
+      filters.accountId
+        ? {
+            OR: [
+              { accountId: filters.accountId },
+              { toAccountId: filters.accountId },
+            ],
+          }
+        : {},
+      filters.query
+        ? {
+            OR: [
+              { title: contains },
+              { description: contains },
+              { category: { name: contains } },
+              { tags: { some: { name: contains } } },
+            ],
+          }
+        : {},
+    ],
+  };
+  const rows = await prisma.entry.findMany({
+    where,
+    include: ENTRY_INCLUDE,
+    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    take: filters.limit + 1,
+  });
+
+  return {
+    entries: rows.slice(0, filters.limit).map(toEntryView),
+    hasMore: rows.length > filters.limit,
+  };
+}
+
+export async function getEntryDraft(
+  userId: string,
+  id: string,
+): Promise<EntryDraft | null> {
+  const entry = await prisma.entry.findFirst({
+    where: { id, userId },
+    include: { shares: { orderBy: { id: "asc" } }, tags: true },
+  });
+
+  if (!entry) {
+    return null;
+  }
+
+  return {
+    id: entry.id,
+    type: entry.type,
+    title: entry.title,
+    description: entry.description,
+    icon: parseIcon(entry.icon),
+    amount: Number(entry.amount),
+    date: toDateKey(entry.date),
+    accountId: entry.accountId,
+    toAccountId: entry.toAccountId,
+    categoryId: entry.categoryId,
+    paidById: entry.paidById,
+    splitMode: entry.splitMode,
+    participants: entry.shares.map(({ personId, amount, percent }) => ({
+      personId,
+      value: percent ?? Number(amount),
+    })),
+    tags: entry.tags.map(({ name }) => name),
+  };
+}
+
+export async function getEntryFormOptions(
+  userId: string,
+  entry: EntryDraft | null = null,
+): Promise<EntryFormOptions> {
+  const [accounts, categories, tags, people, latest] = await Promise.all([
+    getAccounts(userId),
+    getCategories(userId),
+    getTags(userId),
+    getPeople(userId),
+    prisma.entry.findFirst({
+      where: {
+        userId,
+        type: "EXPENSE",
+        account: { is: { archivedAt: null } },
+      },
+      orderBy: { createdAt: "desc" },
+      select: { accountId: true },
+    }),
+  ]);
+  const usable = accounts.filter(
+    ({ id, isArchived }) =>
+      !isArchived || id === entry?.accountId || id === entry?.toAccountId,
+  );
+
+  return {
+    accounts: usable,
+    categories,
+    tags,
+    people,
+    defaultAccountId: latest?.accountId ?? usable[0]?.id ?? null,
+    today: todayKey(),
+  };
+}
+
+async function findMissingReference(userId: string, input: EntryInput) {
+  const accountIds = [input.accountId, input.toAccountId].filter(
+    (id) => id !== null,
+  );
+  const personIds = [
+    ...new Set(
+      [input.paidById, ...input.shares.map(({ personId }) => personId)].filter(
+        (id) => id !== null,
+      ),
+    ),
+  ];
+  const [accounts, people, category] = await Promise.all([
+    prisma.moneyAccount.findMany({
+      where: { userId, id: { in: accountIds } },
+      select: { id: true, name: true, type: true },
+    }),
+    prisma.person.count({ where: { userId, id: { in: personIds } } }),
+    input.categoryId
+      ? prisma.category.findFirst({
+          where: {
+            userId,
+            id: input.categoryId,
+            type: input.type === "INCOME" ? "INCOME" : "EXPENSE",
+          },
+          select: { name: true },
+        })
+      : null,
+  ]);
+
+  return {
+    isMissing:
+      accounts.length !== accountIds.length ||
+      people !== personIds.length ||
+      (input.categoryId !== null && !category),
+    category,
+    toAccount: accounts.find(({ id }) => id === input.toAccountId),
+  };
+}
+
+export async function saveEntry(
+  userId: string,
+  id: string | null,
+  input: EntryInput,
+): Promise<ActionResult> {
+  const { isMissing, category, toAccount } = await findMissingReference(
+    userId,
+    input,
+  );
+
+  if (isMissing) {
+    return {
+      ok: false,
+      error: "Something you picked no longer exists. Reload and try again.",
+    };
+  }
+
+  const { shares, tags, date, title, ...fields } = input;
+  const fallbackTitle =
+    input.type === "TRANSFER"
+      ? toAccount?.type === "CREDIT_CARD"
+        ? `${ACCOUNT_TYPES.CREDIT_CARD.label} payment`
+        : "Transfer"
+      : (category?.name ?? (input.type === "INCOME" ? "Income" : "Expense"));
+  const myShare = shares.length
+    ? (shares.find(({ personId }) => personId === null)?.amount ?? 0)
+    : input.amount;
+  const data = {
+    ...fields,
+    title: title || fallbackTitle,
+    date: fromDateKey(date),
+    myShare,
+  };
+  const tagLinks = tags.map((name) => ({
+    where: { userId_name: { userId, name } },
+    create: { userId, name },
+  }));
+
+  if (!id) {
+    await prisma.entry.create({
+      data: {
+        ...data,
+        userId,
+        shares: { createMany: { data: shares } },
+        tags: { connectOrCreate: tagLinks },
+      },
+    });
+    return { ok: true };
+  }
+
+  const count = await prisma.entry.count({ where: { id, userId } });
+
+  if (!count) {
+    return { ok: false, error: MISSING_ENTRY };
+  }
+
+  await prisma.entry.update({
+    where: { id, userId },
+    data: {
+      ...data,
+      shares: { deleteMany: {}, createMany: { data: shares } },
+      tags: { set: [], connectOrCreate: tagLinks },
+    },
+  });
+  return { ok: true };
+}
+
+export async function removeEntry(
+  userId: string,
+  id: string,
+): Promise<ActionResult> {
+  const { count } = await prisma.entry.deleteMany({ where: { id, userId } });
+  return count ? { ok: true } : { ok: false, error: MISSING_ENTRY };
+}
