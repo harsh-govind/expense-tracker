@@ -109,6 +109,10 @@ export const INTERFACE_ICONS = {
   },
   activity: { line: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" },
   analytics: { line: "M5 20v-7M12 20V4M19 20v-11" },
+  budget: {
+    tint: "M15 3.5A8.5 8.5 0 0 1 20.5 9H15z",
+    line: "M11 5a8 8 0 1 0 8 8h-8zM15 3.5A8.5 8.5 0 0 1 20.5 9H15z",
+  },
   people: {
     tint: "M9 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7zM2.5 20a6.5 6.5 0 0 1 13 0z",
     line: "M16 5.5a3.5 3.5 0 0 1 0 6M18 14.5a6.5 6.5 0 0 1 3.5 5.5",

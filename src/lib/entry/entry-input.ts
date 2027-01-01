@@ -31,7 +31,7 @@ function parseParticipants(value: unknown): SplitParticipant[] {
   }));
 }
 
-function parseTags(value: unknown) {
+export function parseTags(value: unknown) {
   if (!Array.isArray(value)) {
     return [];
   }
