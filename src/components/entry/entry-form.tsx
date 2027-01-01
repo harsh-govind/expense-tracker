@@ -16,6 +16,8 @@ import { HistoryLink } from "@/components/history/history-link";
 import { Icon } from "@/components/icon/icon";
 import { IconTile } from "@/components/icon/icon-tile";
 import { PageHeader } from "@/components/layout/page-header";
+import { RepeatFields } from "@/components/recurring/repeat-fields";
+import { RecurringActions } from "@/components/recurring/recurring-actions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -39,18 +41,30 @@ import { addDays } from "@/lib/date/date";
 import { removeEntryAction, saveEntryAction } from "@/lib/entry/entry-actions";
 import { undoDeleteAction } from "@/lib/history/history-actions";
 import { formatMoney, parseMoney, toMoneyInput } from "@/lib/money/money";
+import { saveRecurringAction } from "@/lib/recurring/recurring-actions";
 import { getEvenValues } from "@/lib/split/split-values";
 import { joinClassNames } from "@/lib/styles/class-names";
 import type { EntryFormProps, EntryTypeName } from "@/types/entry/entry.types";
+import type { RepeatState } from "@/types/recurring/recurring.types";
 import type { SplitModeName } from "@/types/split/split.types";
 
-export function EntryForm({ entry, options }: EntryFormProps) {
+export function EntryForm({
+  entry,
+  options,
+  prefill,
+  recurring,
+  isRecurring = false,
+}: EntryFormProps) {
   const router = useRouter();
   const { isPending, run, confirmation } = useAction();
   const { accounts, categories, people, tags: allTags, today } = options;
-  const [type, setType] = useState<EntryTypeName>(entry?.type ?? "EXPENSE");
+  const [type, setType] = useState<EntryTypeName>(
+    entry?.type ?? prefill?.type ?? "EXPENSE",
+  );
   const [amountText, setAmountText] = useState(
-    entry ? toMoneyInput(entry.amount) : "",
+    entry?.amount || prefill?.amount
+      ? toMoneyInput(entry?.amount ?? prefill?.amount ?? 0)
+      : "",
   );
   const [title, setTitle] = useState(entry?.title ?? "");
   const [categoryId, setCategoryId] = useState(entry?.categoryId ?? null);
@@ -60,6 +74,7 @@ export function EntryForm({ entry, options }: EntryFormProps) {
   );
   const [toAccountId, setToAccountId] = useState(
     entry?.toAccountId ??
+      accounts.find(({ id }) => id === prefill?.toAccountId)?.id ??
       accounts.find(({ id }) => id !== options.defaultAccountId)?.id ??
       null,
   );
@@ -80,6 +95,12 @@ export function EntryForm({ entry, options }: EntryFormProps) {
       ]),
     ),
   );
+  const [repeat, setRepeat] = useState<RepeatState>({
+    period: recurring?.period ?? (isRecurring ? "MONTHLY" : null),
+    endsOn: recurring?.endsOn ?? null,
+    isAutomatic: recurring?.isAutomatic ?? true,
+    remindDays: recurring?.remindDays ?? null,
+  });
   const [tags, setTags] = useState(entry?.tags ?? []);
   const [description, setDescription] = useState(entry?.description ?? "");
 
@@ -110,7 +131,7 @@ export function EntryForm({ entry, options }: EntryFormProps) {
   }
 
   function leave() {
-    if (entry) {
+    if (entry || isRecurring) {
       router.back();
     } else {
       router.replace(APP_ROUTES.home);
@@ -129,7 +150,7 @@ export function EntryForm({ entry, options }: EntryFormProps) {
 
     run(
       async () => {
-        const result = await saveEntryAction(entry?.id ?? null, {
+        const input = {
           type,
           title,
           description,
@@ -147,7 +168,17 @@ export function EntryForm({ entry, options }: EntryFormProps) {
               }))
             : [],
           tags,
-        });
+        };
+
+        if (repeat.period) {
+          return saveRecurringAction(recurring?.id ?? null, {
+            ...input,
+            ...repeat,
+            startsOn: date,
+          });
+        }
+
+        const result = await saveEntryAction(entry?.id ?? null, input);
 
         if (result.ok) {
           alerts = result.alerts;
@@ -172,7 +203,15 @@ export function EntryForm({ entry, options }: EntryFormProps) {
     <>
       <Form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
         <PageHeader
-          title={entry ? "Edit" : "Add"}
+          title={
+            isRecurring
+              ? recurring
+                ? "Edit recurring"
+                : "Add recurring"
+              : entry
+                ? "Edit"
+                : "Add"
+          }
           action={
             <PlainButton
               aria-label="Close"
@@ -304,7 +343,11 @@ export function EntryForm({ entry, options }: EntryFormProps) {
             </Field>
           ) : null}
           <div className="grid gap-1.5">
-            <DatePicker label="Date" value={date} onChange={setDate} />
+            <DatePicker
+              label={repeat.period ? "Starts on" : "Date"}
+              value={date}
+              onChange={setDate}
+            />
             <div className="flex gap-2">
               <Chip isSelected={date === today} onClick={() => setDate(today)}>
                 Today
@@ -318,6 +361,15 @@ export function EntryForm({ entry, options }: EntryFormProps) {
             </div>
           </div>
         </div>
+
+        {entry && !recurring ? null : (
+          <RepeatFields
+            value={repeat}
+            startsOn={date}
+            isRequired={isRecurring}
+            onChange={setRepeat}
+          />
+        )}
 
         {isExpense ? (
           <Card>
@@ -378,7 +430,7 @@ export function EntryForm({ entry, options }: EntryFormProps) {
           <Button type="submit" isPending={isPending} className="min-h-12">
             Save
           </Button>
-          {entry ? (
+          {entry && !recurring ? (
             <Button
               variant="danger"
               disabled={isPending}
@@ -402,6 +454,7 @@ export function EntryForm({ entry, options }: EntryFormProps) {
             </Button>
           ) : null}
         </div>
+        {recurring ? <RecurringActions recurring={recurring} /> : null}
         {entry ? <HistoryLink itemId={entry.id} /> : null}
         <ConfirmDialog {...confirmation} />
       </Form>
