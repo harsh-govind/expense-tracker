@@ -35,6 +35,7 @@ export const APP_ROUTES = {
   settings: "/settings",
   connections: "/connections",
   history: "/history",
+  data: "/data",
   categories: "/categories",
   offline: "/offline",
 } as const;

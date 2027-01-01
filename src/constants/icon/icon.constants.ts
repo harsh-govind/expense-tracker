@@ -136,6 +136,7 @@ export const INTERFACE_ICONS = {
     tint: "M4 8h3.5L9 5.5h6L16.5 8H20v11H4z",
     line: "M4 8h3.5L9 5.5h6L16.5 8H20v11H4zM12 10a3 3 0 1 0 0 6 3 3 0 1 0 0-6z",
   },
+  data: { line: "M7 4v13M4 14l3 3 3-3M17 20V7M14 10l3-3 3 3" },
   bell: {
     tint: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z",
     line: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4",
