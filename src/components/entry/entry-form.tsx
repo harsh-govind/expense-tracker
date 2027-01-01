@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 
+import { CategoryForm } from "@/components/category/category-form";
 import { SplitEditor } from "@/components/entry/split-editor";
 import { TagInput } from "@/components/entry/tag-input";
 import { Icon } from "@/components/icon/icon";
@@ -18,6 +19,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/segmented";
 import { Select } from "@/components/ui/select";
+import { Sheet } from "@/components/ui/sheet";
 import { Toggle } from "@/components/ui/toggle";
 import { ACCOUNT_TYPES } from "@/constants/account/account.constants";
 import { APP_CURRENCY_SYMBOL, APP_ROUTES } from "@/constants/app/app.constants";
@@ -45,6 +47,7 @@ export function EntryForm({ entry, options }: EntryFormProps) {
   );
   const [title, setTitle] = useState(entry?.title ?? "");
   const [categoryId, setCategoryId] = useState(entry?.categoryId ?? null);
+  const [isAddingCategory, setIsAddingCategory] = useState(false);
   const [accountId, setAccountId] = useState(
     entry?.accountId ?? options.defaultAccountId,
   );
@@ -144,236 +147,263 @@ export function EntryForm({ entry, options }: EntryFormProps) {
   }));
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
-      <PageHeader
-        title={entry ? "Edit" : "Add"}
-        action={
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={leave}
-            className="-mr-2 flex size-11 items-center justify-center rounded-full text-secondary hover:bg-muted"
-          >
-            <Icon name="close" />
-          </button>
-        }
-      />
-      <Segmented
-        label="Type"
-        value={type}
-        options={ENTRY_TYPES}
-        onChange={setType}
-      />
-
-      <label className="flex items-center justify-center gap-1 py-4 text-5xl font-semibold tracking-tight">
-        <span className="sr-only">Amount</span>
-        <span
-          aria-hidden="true"
-          className={amountText ? "text-foreground" : "text-subtle"}
-        >
-          {APP_CURRENCY_SYMBOL}
-        </span>
-        <input
-          value={amountText}
-          onChange={(event) => changeAmount(event.target.value)}
-          inputMode="decimal"
-          autoComplete="off"
-          placeholder="0"
-          autoFocus={!entry}
-          required
-          className="field-sizing-content max-w-[75%] min-w-[1ch] bg-transparent tabular-nums outline-none placeholder:text-subtle"
-        />
-      </label>
-
-      <Input
-        aria-label="Title"
-        placeholder={
-          isTransfer ? "Title (optional)" : "What was it for? (optional)"
-        }
-        value={title}
-        maxLength={ENTRY_LIMITS.title}
-        onChange={(event) => setTitle(event.target.value)}
-      />
-
-      {isTransfer ? null : (
-        <div
-          role="group"
-          aria-label="Category"
-          className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-1"
-        >
-          {visibleCategories.map((option) => (
+    <>
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
+        <PageHeader
+          title={entry ? "Edit" : "Add"}
+          action={
             <button
-              key={option.id}
               type="button"
-              aria-pressed={option.id === categoryId}
-              onClick={() =>
-                setCategoryId(option.id === categoryId ? null : option.id)
-              }
-              className={joinClassNames(
-                "grid min-w-0 justify-items-center gap-1.5 rounded-xl px-1 py-2 text-xs font-medium transition-colors",
-                option.id === categoryId
-                  ? "bg-muted text-foreground ring-2 ring-foreground"
-                  : "text-secondary hover:bg-muted",
-              )}
+              aria-label="Close"
+              onClick={leave}
+              className="-mr-2 flex size-11 items-center justify-center rounded-full text-secondary hover:bg-muted"
             >
-              <IconTile name={option.icon} tone={option.tone} />
-              <span className="w-full truncate text-center">{option.name}</span>
+              <Icon name="close" />
             </button>
-          ))}
-        </div>
-      )}
+          }
+        />
+        <Segmented
+          label="Type"
+          value={type}
+          options={ENTRY_TYPES}
+          onChange={setType}
+        />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {paidByOther ? null : (
-          <Field
-            label={
-              isTransfer
-                ? "From"
-                : isExpense
-                  ? "Paid from"
-                  : "Received in"
-            }
+        <label className="flex items-center justify-center gap-1 py-4 text-5xl font-semibold tracking-tight">
+          <span className="sr-only">Amount</span>
+          <span
+            aria-hidden="true"
+            className={amountText ? "text-foreground" : "text-subtle"}
           >
-            <Select
-              value={accountId ?? ""}
-              options={accountOptions}
-              onChange={setAccountId}
-              required
-            />
-          </Field>
-        )}
-        {isTransfer ? (
-          <Field
-            label="To"
-            hint={
-              accounts.find(({ id }) => id === toAccountId)?.type ===
-              "CREDIT_CARD"
-                ? `Pays off your ${ACCOUNT_TYPES.CREDIT_CARD.label.toLowerCase()}`
-                : undefined
-            }
+            {APP_CURRENCY_SYMBOL}
+          </span>
+          <input
+            value={amountText}
+            onChange={(event) => changeAmount(event.target.value)}
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="0"
+            autoFocus={!entry}
+            required
+            className="field-sizing-content max-w-[75%] min-w-[1ch] bg-transparent tabular-nums outline-none placeholder:text-subtle"
+          />
+        </label>
+
+        <Input
+          aria-label="Title"
+          placeholder={
+            isTransfer ? "Title (optional)" : "What was it for? (optional)"
+          }
+          value={title}
+          maxLength={ENTRY_LIMITS.title}
+          onChange={(event) => setTitle(event.target.value)}
+        />
+
+        {isTransfer ? null : (
+          <div
+            role="group"
+            aria-label="Category"
+            className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-1"
           >
-            <Select
-              value={toAccountId ?? ""}
-              options={accountOptions}
-              onChange={setToAccountId}
-              required
-            />
-          </Field>
-        ) : null}
-        <div className="grid gap-1.5">
-          <Field label="Date">
-            <DatePicker value={date} onChange={setDate} />
-          </Field>
-          <div className="flex gap-2">
-            <Chip isSelected={date === today} onClick={() => setDate(today)}>
-              Today
-            </Chip>
-            <Chip
-              isSelected={date === yesterday}
-              onClick={() => setDate(yesterday)}
+            {visibleCategories.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={option.id === categoryId}
+                onClick={() =>
+                  setCategoryId(option.id === categoryId ? null : option.id)
+                }
+                className={joinClassNames(
+                  "grid min-w-0 justify-items-center gap-1.5 rounded-xl px-1 py-2 text-xs font-medium transition-colors",
+                  option.id === categoryId
+                    ? "bg-muted text-foreground ring-2 ring-foreground"
+                    : "text-secondary hover:bg-muted",
+                )}
+              >
+                <IconTile name={option.icon} tone={option.tone} />
+                <span className="w-full truncate text-center">{option.name}</span>
+              </button>
+            ))}
+            <button
+              type="button"
+              aria-label="New category"
+              onClick={() => setIsAddingCategory(true)}
+              className="grid min-w-0 content-start justify-items-center gap-1.5 rounded-xl px-1 py-2 text-xs font-medium text-secondary transition-colors hover:bg-muted"
             >
-              Yesterday
-            </Chip>
+              <span className="flex size-11 items-center justify-center rounded-xl border border-dashed">
+                <Icon name="plus" />
+              </span>
+              New
+            </button>
+          </div>
+        )}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          {paidByOther ? null : (
+            <Field
+              label={
+                isTransfer
+                  ? "From"
+                  : isExpense
+                    ? "Paid from"
+                    : "Received in"
+              }
+            >
+              <Select
+                value={accountId ?? ""}
+                options={accountOptions}
+                onChange={setAccountId}
+                required
+              />
+            </Field>
+          )}
+          {isTransfer ? (
+            <Field
+              label="To"
+              hint={
+                accounts.find(({ id }) => id === toAccountId)?.type ===
+                "CREDIT_CARD"
+                  ? `Pays off your ${ACCOUNT_TYPES.CREDIT_CARD.label.toLowerCase()}`
+                  : undefined
+              }
+            >
+              <Select
+                value={toAccountId ?? ""}
+                options={accountOptions}
+                onChange={setToAccountId}
+                required
+              />
+            </Field>
+          ) : null}
+          <div className="grid gap-1.5">
+            <Field label="Date">
+              <DatePicker value={date} onChange={setDate} />
+            </Field>
+            <div className="flex gap-2">
+              <Chip isSelected={date === today} onClick={() => setDate(today)}>
+                Today
+              </Chip>
+              <Chip
+                isSelected={date === yesterday}
+                onClick={() => setDate(yesterday)}
+              >
+                Yesterday
+              </Chip>
+            </div>
           </div>
         </div>
-      </div>
 
-      {isExpense ? (
-        <Card>
-          <label className="flex min-h-7 cursor-pointer items-center gap-3">
-            <Icon name="people" />
-            <span className="flex-1 text-[15px] font-medium">
-              Split with people
-            </span>
-            <Toggle isOn={isSplit} onChange={setIsSplit} />
-          </label>
-          {isSplit ? (
-            <div className="mt-4">
-              <SplitEditor
-                amount={amount}
-                people={people}
-                paidById={paidById}
-                mode={mode}
-                selected={selected}
-                values={values}
-                onPaidByChange={setPaidById}
-                onModeChange={setMode}
-                onSelectedChange={setSelected}
-                onValuesChange={setValues}
+        {isExpense ? (
+          <Card>
+            <label className="flex min-h-7 cursor-pointer items-center gap-3">
+              <Icon name="people" />
+              <span className="flex-1 text-[15px] font-medium">
+                Split with people
+              </span>
+              <Toggle isOn={isSplit} onChange={setIsSplit} />
+            </label>
+            {isSplit ? (
+              <div className="mt-4">
+                <SplitEditor
+                  amount={amount}
+                  people={people}
+                  paidById={paidById}
+                  mode={mode}
+                  selected={selected}
+                  values={values}
+                  onPaidByChange={setPaidById}
+                  onModeChange={setMode}
+                  onSelectedChange={setSelected}
+                  onValuesChange={setValues}
+                />
+              </div>
+            ) : null}
+          </Card>
+        ) : null}
+
+        <details
+          className="group rounded-2xl border bg-surface"
+          open={Boolean(
+            entry?.tags.length || entry?.description || entry?.icon,
+          )}
+        >
+          <summary className="flex min-h-13 list-none items-center justify-between px-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
+            Tags, note and icon
+            <Icon
+              name="next"
+              className="size-4 text-subtle transition-transform group-open:rotate-90"
+            />
+          </summary>
+          <div className="grid grid-cols-1 gap-4 px-4 pb-4">
+            <TagInput tags={allTags} value={tags} onChange={setTags} />
+            <Field label="Note">
+              <Textarea
+                rows={3}
+                value={description}
+                maxLength={ENTRY_LIMITS.description}
+                onChange={(event) => setDescription(event.target.value)}
+              />
+            </Field>
+            <div className="grid gap-2">
+              <div className="flex min-h-7 items-center justify-between">
+                <span className="text-[13px] font-medium text-secondary">
+                  Icon
+                </span>
+                {icon ? (
+                  <button
+                    type="button"
+                    onClick={() => setIcon(null)}
+                    className="text-[13px] font-medium text-secondary underline underline-offset-4"
+                  >
+                    Use the category icon
+                  </button>
+                ) : null}
+              </div>
+              <IconPicker
+                value={icon}
+                tone={category?.tone ?? "gray"}
+                onChange={setIcon}
               />
             </div>
-          ) : null}
-        </Card>
-      ) : null}
-
-      <details
-        className="group rounded-2xl border bg-surface"
-        open={Boolean(
-          entry?.tags.length || entry?.description || entry?.icon,
-        )}
-      >
-        <summary className="flex min-h-13 list-none items-center justify-between px-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
-          Tags, note and icon
-          <Icon
-            name="next"
-            className="size-4 text-subtle transition-transform group-open:rotate-90"
-          />
-        </summary>
-        <div className="grid grid-cols-1 gap-4 px-4 pb-4">
-          <TagInput tags={allTags} value={tags} onChange={setTags} />
-          <Field label="Note">
-            <Textarea
-              rows={3}
-              value={description}
-              maxLength={ENTRY_LIMITS.description}
-              onChange={(event) => setDescription(event.target.value)}
-            />
-          </Field>
-          <div className="grid gap-2">
-            <div className="flex min-h-7 items-center justify-between">
-              <span className="text-[13px] font-medium text-secondary">
-                Icon
-              </span>
-              {icon ? (
-                <button
-                  type="button"
-                  onClick={() => setIcon(null)}
-                  className="text-[13px] font-medium text-secondary underline underline-offset-4"
-                >
-                  Use the category icon
-                </button>
-              ) : null}
-            </div>
-            <IconPicker
-              value={icon}
-              tone={category?.tone ?? "gray"}
-              onChange={setIcon}
-            />
           </div>
-        </div>
-      </details>
+        </details>
 
-      <div className="sticky bottom-0 -mx-4 grid gap-1 bg-background px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:mx-0 md:px-0">
-        <Button type="submit" isPending={isPending} className="min-h-12">
-          Save
-        </Button>
-        {entry ? (
-          <Button
-            variant="danger"
-            disabled={isPending}
-            onClick={() =>
-              run(
-                () => removeEntryAction(entry.id),
-                leave,
-                "Delete this entry?",
-              )
-            }
-          >
-            Delete
+        <div className="sticky bottom-0 -mx-4 grid gap-1 bg-background px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:mx-0 md:px-0">
+          <Button type="submit" isPending={isPending} className="min-h-12">
+            Save
           </Button>
-        ) : null}
-      </div>
-      <ConfirmDialog {...confirmation} />
-    </form>
+          {entry ? (
+            <Button
+              variant="danger"
+              disabled={isPending}
+              onClick={() =>
+                run(
+                  () => removeEntryAction(entry.id),
+                  leave,
+                  "Delete this entry?",
+                )
+              }
+            >
+              Delete
+            </Button>
+          ) : null}
+        </div>
+        <ConfirmDialog {...confirmation} />
+      </form>
+      {type === "TRANSFER" ? null : (
+        <Sheet
+          title="New category"
+          isOpen={isAddingCategory}
+          onClose={() => setIsAddingCategory(false)}
+        >
+          <CategoryForm
+            category={null}
+            type={type}
+            onSaved={setCategoryId}
+            onDone={() => setIsAddingCategory(false)}
+          />
+        </Sheet>
+      )}
+    </>
   );
 }
