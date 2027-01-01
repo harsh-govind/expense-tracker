@@ -19,6 +19,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { APP_ROUTES } from "@/constants/app/app.constants";
 import { AUTH_ROUTES } from "@/constants/auth/auth.constants";
 import { authClient } from "@/lib/auth/auth-client";
+import { forgetOfflineOptions } from "@/lib/offline/offline-store";
 import { forgetPush } from "@/lib/push/push-client";
 import type { SettingsProps } from "@/types/settings/settings.types";
 
@@ -77,7 +78,7 @@ export function SettingsView({
 
   async function signOut() {
     setIsPending(true);
-    await forgetPush();
+    await Promise.allSettled([forgetPush(), forgetOfflineOptions()]);
     const result = await authClient.signOut();
 
     if (result.error) {

@@ -40,6 +40,8 @@ import {
 import { useAction } from "@/hooks/ui/use-action";
 import { addDays } from "@/lib/date/date";
 import { removeEntryAction, saveEntryAction } from "@/lib/entry/entry-actions";
+import { getOfflineOptions, keepEntry } from "@/lib/offline/offline-store";
+import { isConnectionError } from "@/lib/offline/offline-sync";
 import { undoDeleteAction } from "@/lib/history/history-actions";
 import { formatMoney, parseMoney, toMoneyInput } from "@/lib/money/money";
 import { saveRecurringAction } from "@/lib/recurring/recurring-actions";
@@ -55,6 +57,8 @@ export function EntryForm({
   prefill,
   recurring,
   isRecurring = false,
+  userId,
+  onKept,
 }: EntryFormProps) {
   const router = useRouter();
   const { isPending, run, confirmation } = useAction();
@@ -102,6 +106,7 @@ export function EntryForm({
     isAutomatic: recurring?.isAutomatic ?? true,
     remindDays: recurring?.remindDays ?? null,
   });
+  const [key] = useState(() => crypto.randomUUID());
   const [isRecord, setIsRecord] = useState(entry?.isRecord ?? false);
   const [attachments, setAttachments] = useState(entry?.attachments ?? []);
   const [tags, setTags] = useState(entry?.tags ?? []);
@@ -150,6 +155,7 @@ export function EntryForm({
     }
 
     let alerts: string[] = [];
+    let isKept = false;
 
     run(
       async () => {
@@ -183,7 +189,45 @@ export function EntryForm({
           });
         }
 
-        const result = await saveEntryAction(entry?.id ?? null, input);
+        if (entry) {
+          return saveEntryAction(entry.id, input);
+        }
+
+        const keep = async () => {
+          const owner = userId ?? (await getOfflineOptions())?.userId;
+
+          if (!owner || attachments.length) {
+            return {
+              ok: false as const,
+              error: "You're offline. Connect to save this.",
+            };
+          }
+
+          await keepEntry({
+            key,
+            userId: owner,
+            input: { ...input, title: title || category?.name || "" },
+            savedAt: new Date().toISOString(),
+          });
+          isKept = true;
+          return { ok: true as const };
+        };
+
+        if (onKept || !navigator.onLine) {
+          return keep();
+        }
+
+        let result;
+
+        try {
+          result = await saveEntryAction(null, input, key);
+        } catch (error) {
+          if (isConnectionError(error)) {
+            return keep();
+          }
+
+          throw error;
+        }
 
         if (result.ok) {
           alerts = result.alerts;
@@ -192,6 +236,20 @@ export function EntryForm({
         return result;
       },
       () => {
+        if (isKept) {
+          toast.success(`${formatMoney(amount)} saved on this device`, {
+            description: "It's added when you're back online.",
+          });
+
+          if (onKept) {
+            onKept();
+          } else {
+            window.location.href = APP_ROUTES.home;
+          }
+
+          return;
+        }
+
         toast.success(`${formatMoney(amount)} saved`);
         alerts.forEach((alert) => toast.warning(alert));
         leave();
@@ -218,13 +276,15 @@ export function EntryForm({
                 : "Add"
           }
           action={
-            <PlainButton
-              aria-label="Close"
-              onClick={leave}
-              className="-mr-2 flex size-11 items-center justify-center rounded-full text-secondary hover:bg-muted"
-            >
-              <Icon name="close" />
-            </PlainButton>
+            onKept ? null : (
+              <PlainButton
+                aria-label="Close"
+                onClick={leave}
+                className="-mr-2 flex size-11 items-center justify-center rounded-full text-secondary hover:bg-muted"
+              >
+                <Icon name="close" />
+              </PlainButton>
+            )
           }
         />
         <Segmented
@@ -268,12 +328,14 @@ export function EntryForm({
           <div className="grid gap-1">
             <div className="flex items-center justify-between text-[13px] font-medium text-secondary md:hidden">
               Category
-              <Link
-                href={APP_ROUTES.categories}
-                className="flex min-h-9 items-center underline underline-offset-4"
-              >
-                Manage
-              </Link>
+              {onKept ? null : (
+                <Link
+                  href={APP_ROUTES.categories}
+                  className="flex min-h-9 items-center underline underline-offset-4"
+                >
+                  Manage
+                </Link>
+              )}
             </div>
             <div
               role="group"
@@ -300,16 +362,18 @@ export function EntryForm({
                   </span>
                 </Toggle>
               ))}
-              <PlainButton
-                aria-label="New category"
-                onClick={() => setIsAddingCategory(true)}
-                className="grid min-w-0 content-start justify-items-center gap-1.5 rounded-xl px-1 py-2 text-xs font-medium text-secondary transition-colors hover:bg-muted"
-              >
-                <span className="flex size-11 items-center justify-center rounded-xl border border-dashed">
-                  <Icon name="plus" />
-                </span>
-                New
-              </PlainButton>
+              {onKept ? null : (
+                <PlainButton
+                  aria-label="New category"
+                  onClick={() => setIsAddingCategory(true)}
+                  className="grid min-w-0 content-start justify-items-center gap-1.5 rounded-xl px-1 py-2 text-xs font-medium text-secondary transition-colors hover:bg-muted"
+                >
+                  <span className="flex size-11 items-center justify-center rounded-xl border border-dashed">
+                    <Icon name="plus" />
+                  </span>
+                  New
+                </PlainButton>
+              )}
             </div>
           </div>
         )}
@@ -367,7 +431,7 @@ export function EntryForm({
           </div>
         </div>
 
-        {entry && !recurring ? null : (
+        {(entry && !recurring) || onKept ? null : (
           <RepeatFields
             value={repeat}
             startsOn={date}

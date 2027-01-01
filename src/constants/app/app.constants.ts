@@ -39,6 +39,8 @@ export const APP_ROUTES = {
   history: "/history",
   categories: "/categories",
   offline: "/offline",
+  entryOptions: "/api/entries/options",
+  syncEntries: "/api/entries/sync",
 } as const;
 
 export const APP_ICON_SIZES = [32, 192, 512] as const;

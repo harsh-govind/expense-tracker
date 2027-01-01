@@ -9,6 +9,7 @@ import { AUTH_ROUTES } from "@/constants/auth/auth.constants";
 import { useAction } from "@/hooks/ui/use-action";
 import { deleteAccountAction } from "@/lib/auth/auth-actions";
 import { authClient } from "@/lib/auth/auth-client";
+import { forgetOfflineData } from "@/lib/offline/offline-store";
 import { forgetPush } from "@/lib/push/push-client";
 import type { DeleteAccountFormProps } from "@/types/settings/settings.types";
 
@@ -28,7 +29,7 @@ export function DeleteAccountForm({
         const result = await deleteAccountAction(answer);
 
         if (result.ok) {
-          await forgetPush();
+          await Promise.allSettled([forgetPush(), forgetOfflineData()]);
           await authClient.signOut().catch(() => {});
         }
 
