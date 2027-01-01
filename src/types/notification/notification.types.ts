@@ -20,8 +20,11 @@ export interface NotificationChoices {
   cards: boolean;
 }
 
-export interface NotificationManagerProps {
+export interface NotificationInboxProps {
   notifications: NotificationView[];
+}
+
+export interface NotificationPreferencesProps {
   choices: NotificationChoices;
   appId: string | null;
   userId: string;

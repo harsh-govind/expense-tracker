@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
 
-import { NotificationManager } from "@/components/notification/notification-manager";
+import { NotificationInbox } from "@/components/notification/notification-inbox";
 import { requireUser } from "@/services/auth/session.service";
-import {
-  getNotificationChoices,
-  listNotifications,
-} from "@/services/notification/notification.service";
-import { pushAppId } from "@/services/notification/push.service";
+import { listNotifications } from "@/services/notification/notification.service";
 
 export const metadata: Metadata = {
   title: "Notifications",
@@ -14,17 +10,6 @@ export const metadata: Metadata = {
 
 export default async function NotificationsPage() {
   const user = await requireUser();
-  const [notifications, choices] = await Promise.all([
-    listNotifications(user.id),
-    getNotificationChoices(user.id),
-  ]);
 
-  return (
-    <NotificationManager
-      notifications={notifications}
-      choices={choices}
-      appId={pushAppId}
-      userId={user.id}
-    />
-  );
+  return <NotificationInbox notifications={await listNotifications(user.id)} />;
 }

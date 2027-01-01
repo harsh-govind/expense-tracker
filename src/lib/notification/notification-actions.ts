@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { APP_ROUTES } from "@/constants/app/app.constants";
 import { toFields } from "@/lib/input/input";
 import { requireUser } from "@/services/auth/session.service";
 import {
@@ -27,6 +28,6 @@ export async function saveNotificationChoicesAction(
     bills: fields.bills === true,
     cards: fields.cards === true,
   });
-  revalidatePath("/notifications");
+  revalidatePath(APP_ROUTES.notificationSettings);
   return { ok: true };
 }
