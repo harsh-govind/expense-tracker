@@ -3,12 +3,23 @@ import "server-only";
 import { AwsClient } from "aws4fetch";
 
 import { ATTACHMENT_STORAGE } from "@/constants/attachment/attachment.constants";
+import {
+  decryptAttachment,
+  encryptAttachment,
+  parseAttachmentKey,
+} from "@/lib/attachment/attachment-crypto";
 
 const { R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY } =
   process.env;
 
+const encryptionKey = parseAttachmentKey(process.env.ATTACHMENT_ENCRYPTION_KEY);
+
 const client =
-  R2_ENDPOINT && R2_BUCKET && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY
+  encryptionKey &&
+  R2_ENDPOINT &&
+  R2_BUCKET &&
+  R2_ACCESS_KEY_ID &&
+  R2_SECRET_ACCESS_KEY
     ? new AwsClient({
         accessKeyId: R2_ACCESS_KEY_ID,
         secretAccessKey: R2_SECRET_ACCESS_KEY,
@@ -62,16 +73,38 @@ async function send(
   throw new Error(`Attachment storage ${method} failed with ${status}`);
 }
 
+function toOwner(userId: string, id: string) {
+  return `${userId}/${id}`;
+}
+
+function getKey() {
+  if (!encryptionKey) {
+    throw new Error("Attachment storage isn't set up.");
+  }
+
+  return encryptionKey;
+}
+
 export function putAttachmentFile(
   userId: string,
   id: string,
-  body: Uint8Array<ArrayBuffer>,
+  body: Uint8Array,
 ) {
-  return send("PUT", userId, id, body);
+  return send(
+    "PUT",
+    userId,
+    id,
+    encryptAttachment(getKey(), toOwner(userId, id), body),
+  );
 }
 
-export function getAttachmentFile(userId: string, id: string) {
-  return send("GET", userId, id);
+export async function getAttachmentFile(userId: string, id: string) {
+  const response = await send("GET", userId, id);
+  return decryptAttachment(
+    getKey(),
+    toOwner(userId, id),
+    new Uint8Array(await response.arrayBuffer()),
+  );
 }
 
 export function deleteAttachmentFile(userId: string, id: string) {

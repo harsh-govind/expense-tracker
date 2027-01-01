@@ -52,6 +52,7 @@ Open http://localhost:4100.
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Google OAuth client with the redirect URI `<BETTER_AUTH_URL>/api/auth/callback/google`. Without them the Google button is hidden |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Sends password reset and email confirmation emails with Resend. New sign-ups then have to confirm their address. The sender must be on a domain verified in Resend. Without them "Forgot password?" is hidden, except in development, where the link is printed in the terminal |
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Optional. Private Cloudflare R2 bucket for attachments. Without them attachments are hidden |
+| `ATTACHMENT_ENCRYPTION_KEY` | Needed for attachments (`openssl rand -base64 32`). Files are encrypted before they are stored. Back it up: losing it makes every attachment unreadable |
 | `ONESIGNAL_APP_ID`, `ONESIGNAL_API_KEY` | Optional. Sends notifications to phones and browsers with OneSignal. Without them they only show inside the app |
 
 ## On your phone

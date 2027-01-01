@@ -3,7 +3,10 @@ import { getAttachmentFile } from "@/services/attachment/attachment-storage";
 import { findAttachment } from "@/services/attachment/attachment.service";
 import type { AttachmentRouteContext } from "@/types/attachment/attachment.types";
 
-export async function GET(_request: Request, { params }: AttachmentRouteContext) {
+export async function GET(
+  _request: Request,
+  { params }: AttachmentRouteContext,
+) {
   const [{ attachmentId }, session] = await Promise.all([
     params,
     getCurrentSession(),
@@ -17,7 +20,10 @@ export async function GET(_request: Request, { params }: AttachmentRouteContext)
   }
 
   const file = await getAttachmentFile(attachment.userId, attachment.id).catch(
-    () => null,
+    (error) => {
+      console.error(error);
+      return null;
+    },
   );
 
   if (!file) {
@@ -26,14 +32,14 @@ export async function GET(_request: Request, { params }: AttachmentRouteContext)
     });
   }
 
-  return new Response(file.body, {
+  return new Response(file, {
     headers: {
       "Content-Type": attachment.type,
       "Content-Length": String(attachment.size),
       "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(attachment.name)}`,
       "Content-Security-Policy":
         "default-src 'none'; style-src 'unsafe-inline'",
-      "Cache-Control": "private, max-age=3600",
+      "Cache-Control": "private, no-store",
     },
   });
 }
