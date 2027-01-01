@@ -1,25 +1,19 @@
 import "server-only";
 
-import { APP_NAME } from "@/constants/app/app.constants";
-import {
-  CLOUDFLARE_API_URL,
-  EMAIL_TIMEOUT_MS,
-} from "@/constants/email/email.constants";
-import type {
-  CloudflareEmailResponse,
-  EmailInput,
-} from "@/types/email/email.types";
+import { Resend } from "resend";
 
-const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-const apiToken = process.env.CLOUDFLARE_EMAIL_TOKEN;
+import { APP_NAME } from "@/constants/app/app.constants";
+import type { EmailInput } from "@/types/email/email.types";
+
+const apiKey = process.env.RESEND_API_KEY;
 const from = process.env.EMAIL_FROM;
-const isConfigured = Boolean(accountId && apiToken && from);
+const resend = apiKey && from ? new Resend(apiKey) : null;
 const isDevelopment = process.env.NODE_ENV === "development";
 
-export const isEmailEnabled = isConfigured || isDevelopment;
+export const isEmailEnabled = Boolean(resend) || isDevelopment;
 
 async function sendEmail(email: EmailInput) {
-  if (!isConfigured) {
+  if (!resend || !from) {
     if (!isDevelopment) {
       throw new Error("Email isn't set up.");
     }
@@ -28,33 +22,13 @@ async function sendEmail(email: EmailInput) {
     return;
   }
 
-  const response = await fetch(
-    `${CLOUDFLARE_API_URL}/accounts/${accountId}/email/sending/send`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ from, ...email }),
-      signal: AbortSignal.timeout(EMAIL_TIMEOUT_MS),
-    },
-  );
-  const body: CloudflareEmailResponse = await response
-    .json()
-    .catch(() => ({}));
-  const isRejected = Boolean(
-    body.result?.permanent_bounces?.length ||
-      body.result?.suppressed_recipients?.length,
-  );
+  const { error } = await resend.emails.send({
+    from: from.includes("<") ? from : `${APP_NAME} <${from}>`,
+    ...email,
+  });
 
-  if (!response.ok || !body.success || isRejected) {
-    const reason = body.errors
-      ?.map(({ code, message }) => `${code} ${message}`)
-      .join(", ");
-    throw new Error(
-      `Cloudflare didn't send the email (${response.status}): ${reason || "recipient rejected"}`,
-    );
+  if (error) {
+    throw new Error(`Resend didn't send the email: ${error.message}`);
   }
 }
 
