@@ -1,0 +1,387 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { type FormEvent, useState } from "react";
+import { toast } from "sonner";
+
+import { SplitEditor } from "@/components/entry/split-editor";
+import { TagInput } from "@/components/entry/tag-input";
+import { Icon } from "@/components/icon/icon";
+import { IconPicker } from "@/components/icon/icon-picker";
+import { IconTile } from "@/components/icon/icon-tile";
+import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { Segmented } from "@/components/ui/segmented";
+import { ACCOUNT_TYPES } from "@/constants/account/account.constants";
+import { APP_CURRENCY_SYMBOL, APP_ROUTES } from "@/constants/app/app.constants";
+import {
+  ENTRY_LIMITS,
+  ENTRY_TYPES,
+  SPLIT_ME,
+} from "@/constants/entry/entry.constants";
+import { useAction } from "@/hooks/ui/use-action";
+import { addDays } from "@/lib/date/date";
+import { removeEntryAction, saveEntryAction } from "@/lib/entry/entry-actions";
+import { formatMoney, parseMoney, toMoneyInput } from "@/lib/money/money";
+import { getEvenValues } from "@/lib/split/split-values";
+import { joinClassNames } from "@/lib/styles/class-names";
+import type { EntryFormProps, EntryTypeName } from "@/types/entry/entry.types";
+import type { SplitModeName } from "@/types/split/split.types";
+
+export function EntryForm({ entry, options }: EntryFormProps) {
+  const router = useRouter();
+  const { isPending, run } = useAction();
+  const { accounts, categories, people, tags: allTags, today } = options;
+  const [type, setType] = useState<EntryTypeName>(entry?.type ?? "EXPENSE");
+  const [amountText, setAmountText] = useState(
+    entry ? toMoneyInput(entry.amount) : "",
+  );
+  const [title, setTitle] = useState(entry?.title ?? "");
+  const [categoryId, setCategoryId] = useState(entry?.categoryId ?? null);
+  const [accountId, setAccountId] = useState(
+    entry?.accountId ?? options.defaultAccountId,
+  );
+  const [toAccountId, setToAccountId] = useState(
+    entry?.toAccountId ??
+      accounts.find(({ id }) => id !== options.defaultAccountId)?.id ??
+      null,
+  );
+  const [date, setDate] = useState(entry?.date ?? today);
+  const [isSplit, setIsSplit] = useState(Boolean(entry?.splitMode));
+  const [mode, setMode] = useState<SplitModeName>(entry?.splitMode ?? "EQUAL");
+  const [paidById, setPaidById] = useState(entry?.paidById ?? null);
+  const [selected, setSelected] = useState<string[]>(
+    entry?.splitMode
+      ? entry.participants.map(({ personId }) => personId ?? SPLIT_ME)
+      : [SPLIT_ME],
+  );
+  const [values, setValues] = useState<Record<string, string>>(
+    Object.fromEntries(
+      (entry?.participants ?? []).map(({ personId, value }) => [
+        personId ?? SPLIT_ME,
+        toMoneyInput(value),
+      ]),
+    ),
+  );
+  const [tags, setTags] = useState(entry?.tags ?? []);
+  const [description, setDescription] = useState(entry?.description ?? "");
+  const [icon, setIcon] = useState(entry?.icon ?? null);
+
+  const amount = parseMoney(amountText) ?? 0;
+  const isExpense = type === "EXPENSE";
+  const isTransfer = type === "TRANSFER";
+  const usesSplit = isExpense && isSplit;
+  const visibleCategories = categories.filter(
+    (category) => category.type === type,
+  );
+  const category = visibleCategories.find(({ id }) => id === categoryId);
+  const paidByOther = usesSplit && paidById !== null;
+  const yesterday = addDays(today, -1);
+
+  function changeAmount(value: string) {
+    setAmountText(value);
+
+    if (mode === "EXACT") {
+      setValues(getEvenValues(parseMoney(value) ?? 0, mode, selected));
+    }
+  }
+
+  function leave() {
+    if (entry) {
+      router.back();
+    } else {
+      router.replace(APP_ROUTES.home);
+    }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!amount) {
+      toast.error("Enter an amount.");
+      return;
+    }
+
+    run(
+      () =>
+        saveEntryAction(entry?.id ?? null, {
+          type,
+          title,
+          description,
+          icon,
+          amount,
+          date,
+          accountId,
+          toAccountId,
+          categoryId: category?.id ?? null,
+          paidById: usesSplit ? paidById : null,
+          splitMode: usesSplit ? mode : null,
+          participants: usesSplit
+            ? selected.map((id) => ({
+                personId: id === SPLIT_ME ? null : id,
+                value: parseMoney(values[id] ?? "") ?? 0,
+              }))
+            : [],
+          tags,
+        }),
+      () => {
+        toast.success(`${formatMoney(amount)} saved`);
+        leave();
+      },
+    );
+  }
+
+  const accountOptions = accounts.map((account) => (
+    <option key={account.id} value={account.id}>
+      {account.name}
+      {account.lastFour ? ` •• ${account.lastFour}` : ""}
+    </option>
+  ));
+
+  return (
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
+      <PageHeader
+        title={entry ? "Edit" : "Add"}
+        action={
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={leave}
+            className="-mr-2 flex size-11 items-center justify-center rounded-full text-secondary hover:bg-muted"
+          >
+            <Icon name="close" />
+          </button>
+        }
+      />
+      <Segmented
+        label="Type"
+        value={type}
+        options={ENTRY_TYPES}
+        onChange={setType}
+      />
+
+      <label className="flex items-center justify-center gap-1 py-4 text-5xl font-semibold tracking-tight">
+        <span className="sr-only">Amount</span>
+        <span
+          aria-hidden="true"
+          className={amountText ? "text-foreground" : "text-subtle"}
+        >
+          {APP_CURRENCY_SYMBOL}
+        </span>
+        <input
+          value={amountText}
+          onChange={(event) => changeAmount(event.target.value)}
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="0"
+          autoFocus={!entry}
+          required
+          className="field-sizing-content max-w-[75%] min-w-[1ch] bg-transparent tabular-nums outline-none placeholder:text-subtle"
+        />
+      </label>
+
+      <Input
+        aria-label="Title"
+        placeholder={
+          isTransfer ? "Title (optional)" : "What was it for? (optional)"
+        }
+        value={title}
+        maxLength={ENTRY_LIMITS.title}
+        onChange={(event) => setTitle(event.target.value)}
+      />
+
+      {isTransfer ? null : (
+        <div
+          role="group"
+          aria-label="Category"
+          className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-1"
+        >
+          {visibleCategories.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={option.id === categoryId}
+              onClick={() =>
+                setCategoryId(option.id === categoryId ? null : option.id)
+              }
+              className={joinClassNames(
+                "grid min-w-0 justify-items-center gap-1.5 rounded-xl px-1 py-2 text-xs font-medium transition-colors",
+                option.id === categoryId
+                  ? "bg-muted text-foreground ring-2 ring-foreground"
+                  : "text-secondary hover:bg-muted",
+              )}
+            >
+              <IconTile name={option.icon} tone={option.tone} />
+              <span className="w-full truncate text-center">{option.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        {paidByOther ? null : (
+          <Field
+            label={
+              isTransfer
+                ? "From"
+                : isExpense
+                  ? "Paid from"
+                  : "Received in"
+            }
+          >
+            <Select
+              value={accountId ?? ""}
+              onChange={(event) => setAccountId(event.target.value)}
+              required
+            >
+              {accountOptions}
+            </Select>
+          </Field>
+        )}
+        {isTransfer ? (
+          <Field
+            label="To"
+            hint={
+              accounts.find(({ id }) => id === toAccountId)?.type ===
+              "CREDIT_CARD"
+                ? `Pays off your ${ACCOUNT_TYPES.CREDIT_CARD.label.toLowerCase()}`
+                : undefined
+            }
+          >
+            <Select
+              value={toAccountId ?? ""}
+              onChange={(event) => setToAccountId(event.target.value)}
+              required
+            >
+              {accountOptions}
+            </Select>
+          </Field>
+        ) : null}
+        <div className="grid gap-1.5">
+          <Field label="Date">
+            <Input
+              type="date"
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+              required
+            />
+          </Field>
+          <div className="flex gap-2">
+            <Chip isSelected={date === today} onClick={() => setDate(today)}>
+              Today
+            </Chip>
+            <Chip
+              isSelected={date === yesterday}
+              onClick={() => setDate(yesterday)}
+            >
+              Yesterday
+            </Chip>
+          </div>
+        </div>
+      </div>
+
+      {isExpense ? (
+        <Card>
+          <label className="flex min-h-7 cursor-pointer items-center gap-3">
+            <Icon name="people" />
+            <span className="flex-1 text-[15px] font-medium">
+              Split with people
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={isSplit}
+              onChange={(event) => setIsSplit(event.target.checked)}
+              className="size-5 accent-primary"
+            />
+          </label>
+          {isSplit ? (
+            <div className="mt-4">
+              <SplitEditor
+                amount={amount}
+                people={people}
+                paidById={paidById}
+                mode={mode}
+                selected={selected}
+                values={values}
+                onPaidByChange={setPaidById}
+                onModeChange={setMode}
+                onSelectedChange={setSelected}
+                onValuesChange={setValues}
+              />
+            </div>
+          ) : null}
+        </Card>
+      ) : null}
+
+      <details
+        className="group rounded-2xl border bg-surface"
+        open={Boolean(entry && (tags.length || description || icon))}
+      >
+        <summary className="flex min-h-13 list-none items-center justify-between px-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
+          Tags, note and icon
+          <Icon
+            name="next"
+            className="size-4 text-subtle transition-transform group-open:rotate-90"
+          />
+        </summary>
+        <div className="grid grid-cols-1 gap-4 px-4 pb-4">
+          <TagInput tags={allTags} value={tags} onChange={setTags} />
+          <Field label="Note">
+            <Textarea
+              rows={3}
+              value={description}
+              maxLength={ENTRY_LIMITS.description}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          </Field>
+          <div className="grid gap-2">
+            <div className="flex min-h-7 items-center justify-between">
+              <span className="text-[13px] font-medium text-secondary">
+                Icon
+              </span>
+              {icon ? (
+                <button
+                  type="button"
+                  onClick={() => setIcon(null)}
+                  className="text-[13px] font-medium text-secondary underline underline-offset-4"
+                >
+                  Use the category icon
+                </button>
+              ) : null}
+            </div>
+            <IconPicker
+              value={icon}
+              tone={category?.tone ?? "gray"}
+              onChange={setIcon}
+            />
+          </div>
+        </div>
+      </details>
+
+      <div className="sticky bottom-0 -mx-4 grid gap-1 bg-background px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:mx-0 md:px-0">
+        <Button type="submit" isPending={isPending} className="min-h-12">
+          Save
+        </Button>
+        {entry ? (
+          <Button
+            variant="danger"
+            disabled={isPending}
+            onClick={() =>
+              run(
+                () => removeEntryAction(entry.id),
+                leave,
+                "Delete this entry?",
+              )
+            }
+          >
+            Delete
+          </Button>
+        ) : null}
+      </div>
+    </form>
+  );
+}
