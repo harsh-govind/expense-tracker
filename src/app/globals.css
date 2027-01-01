@@ -83,7 +83,6 @@
   }
 
   button:not(:disabled),
-  select,
   summary,
   [role="button"] {
     cursor: pointer;
@@ -108,18 +107,33 @@
   background: color-mix(in oklab, var(--tone) 13%, var(--surface));
 }
 
-dialog::backdrop {
-  background: rgb(0 0 0 / 0.45);
-}
+@utility popup {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  outline: none;
+  box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.28);
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity 0.12s ease-out,
+    scale 0.12s ease-out;
 
-dialog[open] {
-  animation: sheet-in 0.2s ease-out;
-}
-
-@keyframes sheet-in {
-  from {
+  &[data-starting-style],
+  &[data-ending-style] {
     opacity: 0;
-    transform: translateY(24px);
+    scale: 0.97;
+  }
+}
+
+@utility backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(0 0 0 / 0.45);
+  transition: opacity 0.2s ease-out;
+
+  &[data-starting-style] {
+    opacity: 0;
   }
 }
 

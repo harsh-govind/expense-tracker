@@ -13,6 +13,7 @@ Track spending, split it with people and see where it goes. Works on the web and
 
 - Next.js 16 (App Router, server actions)
 - Prisma 7 with Postgres
+- Base UI for menus, dialogs and switches, React DayPicker for dates
 - Better Auth with email, password and Google
 - Tailwind CSS 4
 
