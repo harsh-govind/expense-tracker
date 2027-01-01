@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { Toaster } from "sonner";
 
+import { ServiceWorker } from "@/components/pwa/service-worker";
 import {
   APP_COLORS,
   APP_DESCRIPTION,
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: AppLayoutProps) {
         <ThemeProvider>
           {children}
           <Toaster position="top-center" />
+          <ServiceWorker />
         </ThemeProvider>
       </body>
     </html>

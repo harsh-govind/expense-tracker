@@ -31,6 +31,8 @@ export const APP_ROUTES = {
   offline: "/offline",
 } as const;
 
+export const APP_ICON_SIZES = [32, 192, 512] as const;
+
 export const SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
