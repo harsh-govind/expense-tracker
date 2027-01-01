@@ -183,7 +183,11 @@ export function SplitEditor({
                 <span className="flex w-32 items-center gap-1.5 text-secondary">
                   {mode === "EXACT" ? "₹" : null}
                   <Input
-                    aria-label={`${person.name}'s share`}
+                    aria-label={
+                      person.id === SPLIT_ME
+                        ? "Your share"
+                        : `${person.name}'s share`
+                    }
                     inputMode="decimal"
                     value={values[person.id] ?? ""}
                     onChange={(event) =>
