@@ -59,4 +59,9 @@ export const auth = betterAuth({
     storage: "database",
     modelName: "authRateLimit",
   },
+  advanced: {
+    ipAddress: {
+      trustedProxies: ["127.0.0.0/8"],
+    },
+  },
 });
