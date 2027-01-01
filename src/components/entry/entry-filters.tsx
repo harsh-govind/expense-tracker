@@ -67,7 +67,7 @@ export function EntryFilters({ filters, options, today }: EntryFiltersProps) {
             enterKeyHint="search"
             autoComplete="off"
             aria-label="Search"
-            placeholder="Name, note, person or amount"
+            placeholder="Name, person or amount"
             maxLength={SEARCH_LENGTH}
             value={query}
             onChange={(event) => search(event.target.value)}
