@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { APP_NAME } from "@/constants/app/app.constants";
 import { MCP_INSTRUCTIONS } from "@/constants/mcp/mcp.constants";
 import { McpToolError } from "@/lib/mcp/mcp-tool";
+import { runAsConnectedApp } from "@/services/history/history-actor";
 import { MCP_TOOLS } from "@/services/mcp/mcp-tools";
 import { writeMcpLog } from "@/services/mcp/mcp-log.service";
 import type { McpClient, McpTool } from "@/types/mcp/mcp.types";
@@ -17,7 +18,9 @@ async function callTool(client: McpClient, tool: McpTool, input: unknown) {
   let text = "";
 
   try {
-    text = JSON.stringify(await tool.run(client.userId, input));
+    text = JSON.stringify(
+      await runAsConnectedApp(client, () => tool.run(client.userId, input)),
+    );
 
     if (isChange) {
       revalidatePath("/", "layout");
