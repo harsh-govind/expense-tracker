@@ -13,7 +13,7 @@ import type {
 
 export async function recordEvent(
   userId: string,
-  { changes, ...event }: HistoryEventInput,
+  { changes, snapshot, ...event }: HistoryEventInput,
 ) {
   try {
     await prisma.historyEvent.create({
@@ -22,6 +22,9 @@ export async function recordEvent(
         ...(await getHistoryActor()),
         userId,
         changes: changes as unknown as Prisma.InputJsonValue,
+        snapshot: (snapshot ?? undefined) as
+          | Prisma.InputJsonValue
+          | undefined,
       },
     });
   } catch (error) {
@@ -48,6 +51,7 @@ export async function track<Result extends { ok: boolean }>(
   area: Exclude<HistoryArea, "ACCESS">,
   id: string | null,
   run: () => Promise<Result>,
+  isRestoring = false,
 ): Promise<Result> {
   const before = id ? await takeSnapshot(userId, area, id) : null;
   const result = await run();
@@ -66,11 +70,18 @@ export async function track<Result extends { ok: boolean }>(
 
   if (title && changes.length) {
     await recordEvent(userId, {
-      action: before ? (after ? "UPDATE" : "DELETE") : "CREATE",
+      action: isRestoring
+        ? "RESTORE"
+        : before
+          ? after
+            ? "UPDATE"
+            : "DELETE"
+          : "CREATE",
       area,
       itemId,
       title,
       changes,
+      snapshot: before?.data,
     });
   }
 

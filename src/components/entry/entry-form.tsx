@@ -37,6 +37,7 @@ import {
 import { useAction } from "@/hooks/ui/use-action";
 import { addDays } from "@/lib/date/date";
 import { removeEntryAction, saveEntryAction } from "@/lib/entry/entry-actions";
+import { undoDeleteAction } from "@/lib/history/history-actions";
 import { formatMoney, parseMoney, toMoneyInput } from "@/lib/money/money";
 import { getEvenValues } from "@/lib/split/split-values";
 import { joinClassNames } from "@/lib/styles/class-names";
@@ -99,6 +100,13 @@ export function EntryForm({ entry, options }: EntryFormProps) {
     if (mode === "EXACT") {
       setValues(getEvenValues(parseMoney(value) ?? 0, mode, selected));
     }
+  }
+
+  function undoDelete(id: string) {
+    run(
+      () => undoDeleteAction(id),
+      () => toast.success("Entry restored"),
+    );
   }
 
   function leave() {
@@ -377,7 +385,15 @@ export function EntryForm({ entry, options }: EntryFormProps) {
               onClick={() =>
                 run(
                   () => removeEntryAction(entry.id),
-                  leave,
+                  () => {
+                    toast.success("Entry deleted", {
+                      action: {
+                        label: "Undo",
+                        onClick: () => undoDelete(entry.id),
+                      },
+                    });
+                    leave();
+                  },
                   "Delete this entry?",
                 )
               }

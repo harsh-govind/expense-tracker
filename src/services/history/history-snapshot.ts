@@ -80,6 +80,25 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
             ["Tags", entry.tags.map((tag) => `#${tag.name}`)],
             ["Note", entry.description || null],
           ],
+          data: {
+            type: entry.type,
+            title: entry.title,
+            description: entry.description,
+            amount: Number(entry.amount),
+            myShare: Number(entry.myShare),
+            date: toDateKey(entry.date),
+            accountId: entry.accountId,
+            toAccountId: entry.toAccountId,
+            categoryId: entry.categoryId,
+            paidById: entry.paidById,
+            splitMode: entry.splitMode,
+            shares: entry.shares.map(({ personId, amount, percent }) => ({
+              personId,
+              amount: Number(amount),
+              percent,
+            })),
+            tags: entry.tags.map((tag) => tag.name),
+          },
         }
       : null;
   },
@@ -87,10 +106,10 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
     const budget = await prisma.budget.findFirst({
       where: { id, userId },
       include: {
-        categories: { select: { name: true }, orderBy: { name: "asc" } },
+        categories: { select: { id: true, name: true }, orderBy: { name: "asc" } },
         tags: { select: { name: true }, orderBy: { name: "asc" } },
-        accounts: { select: { name: true }, orderBy: { name: "asc" } },
-        limits: { orderBy: { startsOn: "desc" }, take: 1 },
+        accounts: { select: { id: true, name: true }, orderBy: { name: "asc" } },
+        limits: { orderBy: { startsOn: "desc" } },
       },
     });
 
@@ -119,6 +138,22 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
             ],
             ["Status", budget.pausedAt ? "Paused" : "Running"],
           ],
+          data: {
+            name: budget.name,
+            period: budget.period,
+            startsOn: toDateKey(budget.startsOn),
+            endsOn: budget.endsOn ? toDateKey(budget.endsOn) : null,
+            rollsOver: budget.rollsOver,
+            alertAt: budget.alertAt,
+            isPaused: budget.pausedAt !== null,
+            categoryIds: budget.categories.map(({ id: categoryId }) => categoryId),
+            accountIds: budget.accounts.map(({ id: accountId }) => accountId),
+            tags: budget.tags.map((tag) => tag.name),
+            limits: budget.limits.map(({ startsOn, amount }) => ({
+              startsOn: toDateKey(startsOn),
+              amount: Number(amount),
+            })),
+          },
         }
       : null;
   },
@@ -132,6 +167,7 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
             ["Name", person.name],
             ["Color", person.tone],
           ],
+          data: { name: person.name, tone: person.tone },
         }
       : null;
   },
@@ -157,6 +193,14 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
             ["Account", settlement.account?.name ?? null],
             ["Note", settlement.note || null],
           ],
+          data: {
+            personId: settlement.personId,
+            direction: settlement.direction,
+            amount: Number(settlement.amount),
+            date: toDateKey(settlement.date),
+            note: settlement.note,
+            accountId: settlement.accountId,
+          },
         }
       : null;
   },
@@ -190,13 +234,24 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
             ["Color", account.tone],
             ["Status", account.archivedAt ? "Removed" : "In use"],
           ],
+          data: {
+            name: account.name,
+            type: account.type,
+            tone: account.tone,
+            lastFour: account.lastFour,
+            openingBalance: Number(account.openingBalance),
+            creditLimit:
+              account.creditLimit === null ? null : Number(account.creditLimit),
+            linkedAccountId: account.linkedAccountId,
+            isArchived: account.archivedAt !== null,
+          },
         }
       : null;
   },
   CATEGORY: async (userId, id) => {
     const category = await prisma.category.findFirst({
       where: { id, userId },
-      include: { _count: { select: { entries: true } } },
+      include: { entries: { select: { id: true } } },
     });
 
     return category
@@ -207,15 +262,23 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
             ["Type", category.type === "INCOME" ? "Income" : "Expense"],
             ["Icon", category.icon],
             ["Color", category.tone],
-            ["Used by", showUsage(category._count.entries)],
+            ["Used by", showUsage(category.entries.length)],
           ],
+          data: {
+            type: category.type,
+            name: category.name,
+            icon: category.icon,
+            tone: category.tone,
+            position: category.position,
+            entryIds: category.entries.map((entry) => entry.id),
+          },
         }
       : null;
   },
   TAG: async (userId, id) => {
     const tag = await prisma.tag.findFirst({
       where: { id, userId },
-      include: { _count: { select: { entries: true } } },
+      include: { entries: { select: { id: true } } },
     });
 
     return tag
@@ -223,8 +286,12 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
           title: `#${tag.name}`,
           fields: [
             ["Name", `#${tag.name}`],
-            ["Used by", showUsage(tag._count.entries)],
+            ["Used by", showUsage(tag.entries.length)],
           ],
+          data: {
+            name: tag.name,
+            entryIds: tag.entries.map((entry) => entry.id),
+          },
         }
       : null;
   },

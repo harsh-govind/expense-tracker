@@ -96,7 +96,7 @@ export function HistoryCalendar({ activity, filters }: HistoryCalendarProps) {
 
   return (
     <Card>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {(Object.keys(HISTORY_ACTIONS) as HistoryActionName[]).map((action) => (
           <div key={action}>
             <dt className="truncate text-sm text-secondary">

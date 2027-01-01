@@ -12,9 +12,12 @@ export type HistorySource = (typeof HISTORY_SOURCES)[number]["value"];
 
 export type HistoryValue = string | string[] | null;
 
+export type HistoryData = Record<string, unknown>;
+
 export interface HistorySnapshot {
   title: string;
   fields: [label: string, value: HistoryValue][];
+  data?: HistoryData;
 }
 
 export interface HistoryChange {
@@ -36,9 +39,12 @@ export interface HistoryEventInput {
   itemId: string | null;
   title: string;
   changes: HistoryChange[];
+  snapshot?: HistoryData | null;
 }
 
-export interface HistoryEventView extends HistoryEventInput {
+export interface HistoryEventView
+  extends Omit<HistoryEventInput, "snapshot"> {
+  canRestore: boolean;
   id: string;
   source: string;
   isConnected: boolean;

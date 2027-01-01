@@ -498,6 +498,7 @@ enum HistoryAction {
   CREATE
   UPDATE
   DELETE
+  RESTORE
   ACCESS
 }
 
@@ -510,6 +511,7 @@ model HistoryEvent {
   itemId    String?
   title     String
   changes   Json
+  snapshot  Json?
   source    String
   clientId  String?
   device    String?

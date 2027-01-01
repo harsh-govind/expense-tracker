@@ -2,16 +2,21 @@
 
 import { Collapsible } from "@base-ui/react/collapsible";
 import Link from "next/link";
+import { toast } from "sonner";
 
 import { HistoryDiff } from "@/components/history/history-diff";
 import { HistoryRail } from "@/components/history/history-rail";
 import { Icon } from "@/components/icon/icon";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PlainButton } from "@/components/ui/plain-button";
 import { APP_ROUTES } from "@/constants/app/app.constants";
 import {
   HISTORY_ACTIONS,
   HISTORY_AREAS,
 } from "@/constants/history/history.constants";
+import { useAction } from "@/hooks/ui/use-action";
 import { formatTime } from "@/lib/date/date";
+import { restoreEventAction } from "@/lib/history/history-actions";
 import { countLines } from "@/lib/history/history-diff";
 import type {
   HistoryEventView,
@@ -33,6 +38,19 @@ function getItemHref({ area, itemId, action }: HistoryEventView) {
 export function HistoryRow(props: HistoryRowProps) {
   const { event } = props;
   const { action, area, title, changes, itemId, device, ipAddress } = event;
+  const { isPending, run, confirmation } = useAction();
+
+  function restore() {
+    run(
+      () => restoreEventAction(event.id),
+      () => toast.success("Restored"),
+      action === "DELETE"
+        ? undefined
+        : "Put this back to how it was before this change? Later changes to it are replaced too.",
+      "Go back",
+    );
+  }
+
   const { verb } = HISTORY_ACTIONS[action];
   const { added, removed } = countLines(changes);
   const href = getItemHref(event);
@@ -80,7 +98,7 @@ export function HistoryRow(props: HistoryRowProps) {
             {facts.join(" · ")}
           </p>
           {itemId ? (
-            <p className="flex gap-4 text-[13px] font-medium text-secondary">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] font-medium text-secondary">
               {href ? (
                 <Link href={href} className="underline underline-offset-4">
                   Open
@@ -92,10 +110,20 @@ export function HistoryRow(props: HistoryRowProps) {
               >
                 All changes to this {HISTORY_AREAS[area].noun}
               </Link>
-            </p>
+              {event.canRestore ? (
+                <PlainButton
+                  disabled={isPending}
+                  onClick={restore}
+                  className="text-foreground underline underline-offset-4"
+                >
+                  {action === "DELETE" ? "Restore" : "Go back to before this"}
+                </PlainButton>
+              ) : null}
+            </div>
           ) : null}
         </Collapsible.Panel>
       </Collapsible.Root>
+      <ConfirmDialog {...confirmation} />
     </li>
   );
 }

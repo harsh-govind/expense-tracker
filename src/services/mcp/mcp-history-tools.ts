@@ -8,7 +8,8 @@ import {
   HISTORY_SOURCES,
 } from "@/constants/history/history.constants";
 import { parseHistoryFilters } from "@/lib/history/history-filters";
-import { dateSchema, defineTool, idSchema } from "@/lib/mcp/mcp-tool";
+import { dateSchema, defineTool, idSchema, unwrap } from "@/lib/mcp/mcp-tool";
+import { restoreEvent } from "@/services/history/history-restore";
 import { listHistory } from "@/services/history/history.service";
 import type {
   HistoryActionName,
@@ -20,7 +21,7 @@ export const HISTORY_TOOLS = [
     name: "get_history",
     title: "Get the history",
     description:
-      "Everything added, edited or deleted, with old and new values, plus sign-ins. Newest first. Deleted items keep their last values here, so you can add them again.",
+      "Everything added, edited or deleted, with old and new values, plus sign-ins. Newest first. Deleted items can be brought back with restore_item.",
     kind: "read",
     input: z.strictObject({
       query: z.string().max(80).optional().describe("Searches names"),
@@ -48,6 +49,8 @@ export const HISTORY_TOOLS = [
 
       return {
         events: events.map((event) => ({
+          id: event.id,
+          can_restore: event.canRestore,
           action: event.action,
           area: event.area,
           item_id: event.itemId,
@@ -59,6 +62,18 @@ export const HISTORY_TOOLS = [
         })),
         has_more: hasMore,
       };
+    },
+  }),
+  defineTool({
+    name: "restore_item",
+    title: "Restore something",
+    description:
+      "Bring back a deleted item, or put an edited one back to how it was before that edit. Use the event id from get_history where can_restore is true. Later edits to the item are replaced too.",
+    kind: "change",
+    input: z.strictObject({ event_id: idSchema }),
+    run: async (userId, { event_id }) => {
+      unwrap(await restoreEvent(userId, event_id));
+      return { restored: event_id };
     },
   }),
 ];

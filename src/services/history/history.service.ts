@@ -60,6 +60,7 @@ export async function listHistory(userId: string, filters: HistoryFilters) {
         itemId: row.itemId,
         title: row.title,
         changes: row.changes as unknown as HistoryChange[],
+        canRestore: row.snapshot !== null,
         source: row.source,
         isConnected: row.clientId !== null,
         device: row.device,
@@ -101,7 +102,7 @@ export async function getHistoryActivity(
     GROUP BY 1, 2
   `;
   const days = new Map<string, number>();
-  const totals = { CREATE: 0, UPDATE: 0, DELETE: 0, ACCESS: 0 };
+  const totals = { CREATE: 0, UPDATE: 0, DELETE: 0, RESTORE: 0, ACCESS: 0 };
 
   for (const row of rows) {
     days.set(row.day, (days.get(row.day) ?? 0) + row.count);

@@ -2,6 +2,7 @@ export const HISTORY_ACTIONS = {
   CREATE: { label: "Added", verb: "Added" },
   UPDATE: { label: "Edited", verb: "Edited" },
   DELETE: { label: "Deleted", verb: "Deleted" },
+  RESTORE: { label: "Restored", verb: "Restored" },
   ACCESS: { label: "Sign-ins and access", verb: "" },
 } as const;
 
