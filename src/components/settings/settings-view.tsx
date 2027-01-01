@@ -28,9 +28,7 @@ const LINKS = [
     href: APP_ROUTES.notificationSettings,
     icon: "bell",
   },
-  { label: "Savings goals", href: APP_ROUTES.goals, icon: "goal" },
   { label: "Import and export", href: APP_ROUTES.data, icon: "data" },
-  { label: "History", href: APP_ROUTES.history, icon: "history" },
   {
     label: "Connect Claude and other apps",
     href: APP_ROUTES.connections,
