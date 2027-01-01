@@ -9,6 +9,14 @@ const keyFormat = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
+const momentFormat = new Intl.DateTimeFormat(APP_LOCALE, {
+  timeZone: APP_TIMEZONE,
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
 export function todayKey() {
   return keyFormat.format(new Date());
 }
@@ -60,6 +68,10 @@ export function formatDate(key: string, options: Intl.DateTimeFormatOptions) {
     ...options,
     timeZone: "UTC",
   }).format(fromDateKey(key));
+}
+
+export function formatMoment(time: string) {
+  return momentFormat.format(new Date(time));
 }
 
 export function formatDay(key: string, today: string) {

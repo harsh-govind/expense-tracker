@@ -28,6 +28,7 @@ export const APP_ROUTES = {
   budgets: "/budgets",
   accounts: "/accounts",
   settings: "/settings",
+  connections: "/connections",
   categories: "/categories",
   offline: "/offline",
 } as const;

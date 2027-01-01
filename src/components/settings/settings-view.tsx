@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useState, useSyncExternalStore } from "react";
@@ -104,6 +105,16 @@ export function SettingsView({
             </Button>
           </li>
         </ul>
+      </Card>
+      <Card>
+        <Link
+          href={APP_ROUTES.connections}
+          className="-my-2 flex min-h-13 items-center gap-3 text-[15px] font-medium"
+        >
+          <Icon name="plug" />
+          <span className="flex-1">Connect Claude and other apps</span>
+          <Icon name="next" className="size-4 text-subtle" />
+        </Link>
       </Card>
       <Card title="Theme">
         <Segmented

@@ -10,6 +10,7 @@ export function useAction() {
   const [isConfirming, setIsConfirming] = useState(false);
   const [confirmation, setConfirmation] = useState({
     question: "",
+    confirmLabel: "",
     onConfirm: () => {},
   });
 
@@ -34,13 +35,18 @@ export function useAction() {
     action: () => Promise<ActionResult>,
     onDone?: () => void,
     question?: string,
+    confirmLabel = "Delete",
   ) {
     if (!question) {
       execute(action, onDone);
       return;
     }
 
-    setConfirmation({ question, onConfirm: () => execute(action, onDone) });
+    setConfirmation({
+      question,
+      confirmLabel,
+      onConfirm: () => execute(action, onDone),
+    });
     setIsConfirming(true);
   }
 

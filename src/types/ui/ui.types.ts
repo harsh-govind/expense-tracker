@@ -79,6 +79,7 @@ export interface SheetProps {
 
 export interface ConfirmDialogProps {
   question: string;
+  confirmLabel: string;
   isOpen: boolean;
   onConfirm: () => void;
   onClose: () => void;
@@ -93,6 +94,11 @@ export interface DatePickerProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
+}
+
+export interface CopyFieldProps {
+  label: string;
+  value: string;
 }
 
 export interface CardProps {

@@ -7,6 +7,7 @@ import type { ConfirmDialogProps } from "@/types/ui/ui.types";
 
 export function ConfirmDialog({
   question,
+  confirmLabel,
   isOpen,
   onConfirm,
   onClose,
@@ -34,7 +35,7 @@ export function ConfirmDialog({
               onClick={onConfirm}
               className={buttonClassName("destructive")}
             >
-              Delete
+              {confirmLabel}
             </AlertDialog.Close>
           </div>
         </AlertDialog.Popup>
