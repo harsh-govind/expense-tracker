@@ -23,6 +23,7 @@ model User {
   people        Person[]
   entries       Entry[]
   settlements   Settlement[]
+  budgets       Budget[]
 
   @@unique([email])
   @@map("user")
@@ -107,6 +108,14 @@ enum SplitMode {
   EXACT
 }
 
+enum BudgetPeriod {
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+  ONCE
+}
+
 enum SettlementDirection {
   RECEIVED
   PAID
@@ -129,6 +138,7 @@ model MoneyAccount {
   entries         Entry[]          @relation("EntryAccount")
   incoming        Entry[]          @relation("EntryToAccount")
   settlements     Settlement[]
+  budgets         Budget[]
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
@@ -147,6 +157,7 @@ model Category {
   tone      String
   position  Int       @default(0)
   entries   Entry[]
+  budgets   Budget[]
   createdAt DateTime  @default(now())
 
   @@unique([userId, type, name])
@@ -154,11 +165,12 @@ model Category {
 }
 
 model Tag {
-  id      String  @id @default(uuid(7))
+  id      String   @id @default(uuid(7))
   userId  String
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   name    String
   entries Entry[]
+  budgets Budget[]
 
   @@unique([userId, name])
   @@map("tag")
@@ -243,4 +255,37 @@ model Settlement {
   @@index([personId])
   @@index([accountId])
   @@map("settlement")
+}
+
+model Budget {
+  id         String         @id @default(uuid(7))
+  userId     String
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  period     BudgetPeriod
+  startsOn   DateTime       @db.Date
+  endsOn     DateTime?      @db.Date
+  rollsOver  Boolean        @default(false)
+  alertAt    Int?
+  pausedAt   DateTime?
+  categories Category[]
+  tags       Tag[]
+  accounts   MoneyAccount[]
+  limits     BudgetLimit[]
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@index([userId])
+  @@map("budget")
+}
+
+model BudgetLimit {
+  id       String   @id @default(uuid(7))
+  budgetId String
+  budget   Budget   @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  startsOn DateTime @db.Date
+  amount   BigInt
+
+  @@unique([budgetId, startsOn])
+  @@map("budget_limit")
 }
