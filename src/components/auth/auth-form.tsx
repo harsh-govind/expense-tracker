@@ -2,7 +2,7 @@
 
 import { Form } from "@base-ui/react/form";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
 import { AuthPanel } from "@/components/auth/auth-panel";
@@ -26,7 +26,9 @@ export function AuthForm({
   initialError,
 }: AuthFormProps) {
   const router = useRouter();
+  const params = useSearchParams();
   const copy = AUTH_COPY[mode];
+  const isConnecting = params.has("client_id");
   const isSignUp = mode === "sign-up";
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState(initialError);
@@ -52,6 +54,12 @@ export function AuthForm({
       if (result.error) {
         setError(result.error.message ?? "That didn't work. Please try again.");
         setIsPending(false);
+        return;
+      }
+
+      if (isConnecting) {
+        const url = result.data && "url" in result.data && result.data.url;
+        window.location.href = typeof url === "string" ? url : APP_ROUTES.home;
         return;
       }
 
@@ -82,7 +90,12 @@ export function AuthForm({
   }
 
   return (
-    <AuthPanel title={copy.title} description={copy.description}>
+    <AuthPanel
+      title={copy.title}
+      description={
+        isConnecting ? "Then you can connect your app." : copy.description
+      }
+    >
       <Form onSubmit={handleSubmit} className="mt-7 grid gap-4">
         {isSignUp ? (
           <Field label="Name">
@@ -141,7 +154,7 @@ export function AuthForm({
       <p className="mt-6 text-center text-sm text-secondary">
         {copy.switchPrompt}{" "}
         <Link
-          href={copy.switchHref}
+          href={isConnecting ? `${copy.switchHref}?${params}` : copy.switchHref}
           className="font-medium text-foreground underline underline-offset-4"
         >
           {copy.switchLabel}
