@@ -1,0 +1,135 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+
+import { Icon } from "@/components/icon/icon";
+import { PageHeader } from "@/components/layout/page-header";
+import { PersonAvatar } from "@/components/person/person-avatar";
+import { PersonForm } from "@/components/person/person-form";
+import { SettleForm } from "@/components/person/settle-form";
+import { Button } from "@/components/ui/button";
+import { Card, EmptyState } from "@/components/ui/card";
+import { Sheet } from "@/components/ui/sheet";
+import { APP_ROUTES } from "@/constants/app/app.constants";
+import { useAction } from "@/hooks/ui/use-action";
+import { formatDay } from "@/lib/date/date";
+import { formatMoney } from "@/lib/money/money";
+import { removeSettlementAction } from "@/lib/person/person-actions";
+import type {
+  PersonDetailProps,
+  PersonHistoryItem,
+} from "@/types/person/person.types";
+
+export function PersonDetail({
+  person,
+  history,
+  accounts,
+  today,
+}: PersonDetailProps) {
+  const { isPending, run } = useAction();
+  const [sheet, setSheet] = useState<"edit" | "settle" | null>(null);
+
+  function renderItem(item: PersonHistoryItem) {
+    return (
+      <>
+        <span className="grid min-w-0 flex-1">
+          <span className="truncate text-[15px] font-medium">{item.title}</span>
+          <span className="truncate text-[13px] text-subtle">
+            {formatDay(item.date, today)} · {item.detail}
+          </span>
+        </span>
+        <span
+          className={`shrink-0 text-[15px] font-medium tabular-nums ${item.change >= 0 ? "text-positive" : "text-negative"}`}
+        >
+          {item.change >= 0 ? "+" : "−"}
+          {formatMoney(Math.abs(item.change))}
+        </span>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <PageHeader
+        title={person.name}
+        backHref={APP_ROUTES.people}
+        action={
+          <Button variant="ghost" onClick={() => setSheet("edit")}>
+            Edit
+          </Button>
+        }
+      />
+      <Card>
+        <div className="flex flex-wrap items-center gap-3">
+          <PersonAvatar name={person.name} tone={person.tone} />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-secondary">
+              {person.balance > 0
+                ? "Owes you"
+                : person.balance < 0
+                  ? "You owe"
+                  : "All settled"}
+            </p>
+            <p className="text-2xl font-semibold tracking-tight">
+              {formatMoney(Math.abs(person.balance))}
+            </p>
+          </div>
+          <Button onClick={() => setSheet("settle")}>Settle up</Button>
+        </div>
+      </Card>
+      <Card title="History">
+        {history.length ? (
+          <ul className="-my-1 divide-y">
+            {history.map((item) => (
+              <li key={item.id}>
+                {item.kind === "entry" ? (
+                  <Link
+                    href={`/entries/${item.id}`}
+                    className="flex items-center gap-3 py-3"
+                  >
+                    {renderItem(item)}
+                  </Link>
+                ) : (
+                  <div className="flex items-center gap-3 py-3">
+                    {renderItem(item)}
+                    <button
+                      type="button"
+                      aria-label="Delete this settlement"
+                      disabled={isPending}
+                      onClick={() => run(() => removeSettlementAction(item.id))}
+                      className="-my-2 -mr-2 flex size-11 items-center justify-center rounded-full text-subtle hover:bg-muted"
+                    >
+                      <Icon name="trash" className="size-4.5" />
+                    </button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState
+            title="Nothing shared yet"
+            description={`Split an expense with ${person.name} and it shows up here.`}
+          />
+        )}
+      </Card>
+      <Sheet
+        title={sheet === "settle" ? "Settle up" : "Edit person"}
+        isOpen={sheet !== null}
+        onClose={() => setSheet(null)}
+      >
+        {sheet === "settle" ? (
+          <SettleForm
+            person={person}
+            accounts={accounts}
+            today={today}
+            onDone={() => setSheet(null)}
+          />
+        ) : (
+          <PersonForm person={person} onDone={() => setSheet(null)} />
+        )}
+      </Sheet>
+    </>
+  );
+}

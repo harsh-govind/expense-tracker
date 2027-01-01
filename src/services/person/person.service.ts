@@ -1,0 +1,200 @@
+import "server-only";
+
+import { prisma } from "@/lib/database/prisma";
+import { isDuplicateError } from "@/lib/database/prisma-errors";
+import { fromDateKey, toDateKey } from "@/lib/date/date";
+import { parseTone } from "@/lib/icon/icon-input";
+import { formatMoney } from "@/lib/money/money";
+import type { ActionResult } from "@/types/action/action.types";
+import type {
+  CreatePersonResult,
+  PersonHistoryItem,
+  PersonInput,
+  PersonView,
+  SettlementInput,
+} from "@/types/person/person.types";
+
+const DUPLICATE_PERSON = "You already have someone with that name.";
+
+export async function getPeople(userId: string): Promise<PersonView[]> {
+  const [people, lent, borrowed, settlements] = await Promise.all([
+    prisma.person.findMany({ where: { userId }, orderBy: { name: "asc" } }),
+    prisma.entryShare.groupBy({
+      by: ["personId"],
+      where: { personId: { not: null }, entry: { userId, paidById: null } },
+      _sum: { amount: true },
+    }),
+    prisma.entry.groupBy({
+      by: ["paidById"],
+      where: { userId, paidById: { not: null } },
+      _sum: { myShare: true },
+    }),
+    prisma.settlement.groupBy({
+      by: ["personId", "direction"],
+      where: { userId },
+      _sum: { amount: true },
+    }),
+  ]);
+  const balances = new Map<string, number>();
+
+  function add(personId: string | null, amount: number) {
+    if (personId) {
+      balances.set(personId, (balances.get(personId) ?? 0) + amount);
+    }
+  }
+
+  for (const row of lent) {
+    add(row.personId, Number(row._sum.amount ?? 0));
+  }
+
+  for (const row of borrowed) {
+    add(row.paidById, -Number(row._sum.myShare ?? 0));
+  }
+
+  for (const row of settlements) {
+    const amount = Number(row._sum.amount ?? 0);
+    add(row.personId, row.direction === "PAID" ? amount : -amount);
+  }
+
+  return people.map(({ id, name, tone }) => ({
+    id,
+    name,
+    tone: parseTone(tone),
+    balance: balances.get(id) ?? 0,
+  }));
+}
+
+export async function getPersonHistory(
+  userId: string,
+  personId: string,
+): Promise<PersonHistoryItem[]> {
+  const [entries, settlements] = await Promise.all([
+    prisma.entry.findMany({
+      where: {
+        userId,
+        OR: [
+          { paidById: personId },
+          { paidById: null, shares: { some: { personId } } },
+        ],
+      },
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      include: { shares: { where: { personId } } },
+    }),
+    prisma.settlement.findMany({
+      where: { userId, personId },
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    }),
+  ]);
+
+  return [
+    ...entries.map((entry): PersonHistoryItem => {
+      const amount = formatMoney(Number(entry.amount));
+      return {
+        id: entry.id,
+        kind: "entry",
+        title: entry.title,
+        detail: entry.paidById ? `They paid ${amount}` : `You paid ${amount}`,
+        date: toDateKey(entry.date),
+        change: entry.paidById
+          ? -Number(entry.myShare)
+          : Number(entry.shares[0]?.amount ?? 0),
+      };
+    }),
+    ...settlements.map(
+      (settlement): PersonHistoryItem => ({
+        id: settlement.id,
+        kind: "settlement",
+        title:
+          settlement.direction === "PAID" ? "You paid them" : "They paid you",
+        detail: settlement.note || "Settled up",
+        date: toDateKey(settlement.date),
+        change:
+          settlement.direction === "PAID"
+            ? Number(settlement.amount)
+            : -Number(settlement.amount),
+      }),
+    ),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export async function createPerson(
+  userId: string,
+  input: PersonInput,
+): Promise<CreatePersonResult> {
+  try {
+    const { id } = await prisma.person.create({ data: { ...input, userId } });
+    return { ok: true, person: { ...input, id, balance: 0 } };
+  } catch (error) {
+    if (isDuplicateError(error)) {
+      return { ok: false, error: DUPLICATE_PERSON };
+    }
+
+    throw error;
+  }
+}
+
+export async function updatePerson(
+  userId: string,
+  id: string,
+  input: PersonInput,
+): Promise<ActionResult> {
+  try {
+    const { count } = await prisma.person.updateMany({
+      where: { id, userId },
+      data: input,
+    });
+    return count
+      ? { ok: true }
+      : { ok: false, error: "That person no longer exists." };
+  } catch (error) {
+    if (isDuplicateError(error)) {
+      return { ok: false, error: DUPLICATE_PERSON };
+    }
+
+    throw error;
+  }
+}
+
+export async function removePerson(
+  userId: string,
+  id: string,
+): Promise<ActionResult> {
+  const { count } = await prisma.person.deleteMany({
+    where: {
+      id,
+      userId,
+      shares: { none: {} },
+      paidEntries: { none: {} },
+      settlements: { none: {} },
+    },
+  });
+
+  return count
+    ? { ok: true }
+    : { ok: false, error: "You share entries with them, so they have to stay." };
+}
+
+export async function createSettlement(
+  userId: string,
+  { personId, accountId, date, ...data }: SettlementInput,
+): Promise<ActionResult> {
+  const [people, accounts] = await Promise.all([
+    prisma.person.count({ where: { id: personId, userId } }),
+    accountId
+      ? prisma.moneyAccount.count({ where: { id: accountId, userId } })
+      : 1,
+  ]);
+
+  if (!people || !accounts) {
+    return { ok: false, error: "That person or account no longer exists." };
+  }
+
+  await prisma.settlement.create({
+    data: { ...data, userId, personId, accountId, date: fromDateKey(date) },
+  });
+  return { ok: true };
+}
+
+export async function removeSettlement(userId: string, id: string) {
+  await prisma.settlement.deleteMany({ where: { id, userId } });
+}

@@ -1,0 +1,73 @@
+import type { AccountView } from "@/types/account/account.types";
+import type { ToneName } from "@/types/icon/tone.types";
+
+export type SettlementDirectionName = "RECEIVED" | "PAID";
+
+export interface PersonInput {
+  name: string;
+  tone: ToneName;
+}
+
+export interface PersonView extends PersonInput {
+  id: string;
+  balance: number;
+}
+
+export interface SettlementInput {
+  personId: string;
+  direction: SettlementDirectionName;
+  amount: number;
+  date: string;
+  note: string;
+  accountId: string | null;
+}
+
+export interface PersonHistoryItem {
+  id: string;
+  kind: "entry" | "settlement";
+  title: string;
+  detail: string;
+  date: string;
+  change: number;
+}
+
+export type CreatePersonResult =
+  | { ok: true; person: PersonView }
+  | { ok: false; error: string };
+
+export interface PersonAvatarProps {
+  name: string;
+  tone: ToneName;
+  size?: "sm" | "md";
+}
+
+export interface PersonBalanceProps {
+  balance: number;
+}
+
+export interface PeopleManagerProps {
+  people: PersonView[];
+}
+
+export interface PersonFormProps {
+  person: PersonView | null;
+  onDone: () => void;
+}
+
+export interface PersonDetailProps {
+  person: PersonView;
+  history: PersonHistoryItem[];
+  accounts: AccountView[];
+  today: string;
+}
+
+export interface SettleFormProps {
+  person: PersonView;
+  accounts: AccountView[];
+  today: string;
+  onDone: () => void;
+}
+
+export interface PersonPageProps {
+  params: Promise<{ personId: string }>;
+}
