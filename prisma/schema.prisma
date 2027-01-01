@@ -145,6 +145,7 @@ model Category {
   name      String
   icon      String
   tone      String
+  position  Int       @default(0)
   entries   Entry[]
   createdAt DateTime  @default(now())
 

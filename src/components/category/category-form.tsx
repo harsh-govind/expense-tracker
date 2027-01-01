@@ -12,10 +12,17 @@ import {
   removeCategoryAction,
   saveCategoryAction,
 } from "@/lib/category/category-actions";
+import { formatEntryCount } from "@/lib/entry/entry-count";
 import type { CategoryFormProps } from "@/types/category/category.types";
 import type { PickerIconName } from "@/types/icon/icon.types";
 
-export function CategoryForm({ category, type, onDone }: CategoryFormProps) {
+export function CategoryForm({
+  category,
+  type,
+  entryCount = 0,
+  onSaved,
+  onDone,
+}: CategoryFormProps) {
   const { isPending, run, confirmation } = useAction();
   const [icon, setIcon] = useState<PickerIconName>(category?.icon ?? "smile");
   const [tone, setTone] = useState(category?.tone ?? "blue");
@@ -23,11 +30,20 @@ export function CategoryForm({ category, type, onDone }: CategoryFormProps) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const name = new FormData(event.currentTarget).get("name");
-    run(
-      () =>
-        saveCategoryAction(category?.id ?? null, { type, name, icon, tone }),
-      onDone,
-    );
+    run(async () => {
+      const result = await saveCategoryAction(category?.id ?? null, {
+        type,
+        name,
+        icon,
+        tone,
+      });
+
+      if (result.ok) {
+        onSaved?.(result.id);
+      }
+
+      return result;
+    }, onDone);
   }
 
   return (
@@ -53,7 +69,9 @@ export function CategoryForm({ category, type, onDone }: CategoryFormProps) {
             run(
               () => removeCategoryAction(category.id),
               onDone,
-              "Delete this category? Its entries stay, without a category.",
+              entryCount
+                ? `Delete ${category.name}? ${formatEntryCount(entryCount)} will stay, without a category.`
+                : `Delete ${category.name}?`,
             )
           }
         >

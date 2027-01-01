@@ -27,7 +27,7 @@ export const APP_ROUTES = {
   people: "/people",
   accounts: "/accounts",
   settings: "/settings",
-  categories: "/settings/categories",
+  categories: "/categories",
   offline: "/offline",
 } as const;
 

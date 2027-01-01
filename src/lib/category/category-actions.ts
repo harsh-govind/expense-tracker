@@ -2,19 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 
-import { parseCategoryInput } from "@/lib/category/category-input";
+import { parseCategoryInput, parseCategoryOrder } from "@/lib/category/category-input";
 import { requireUser } from "@/services/auth/session.service";
 import {
   removeCategory,
   removeTag,
+  reorderCategories,
   saveCategory,
 } from "@/services/category/category.service";
 import type { ActionResult } from "@/types/action/action.types";
+import type { SaveCategoryResult } from "@/types/category/category.types";
 
 export async function saveCategoryAction(
   id: string | null,
   input: unknown,
-): Promise<ActionResult> {
+): Promise<SaveCategoryResult> {
   const user = await requireUser();
   const parsed = parseCategoryInput(input);
 
@@ -29,6 +31,15 @@ export async function saveCategoryAction(
   );
   revalidatePath("/", "layout");
   return result;
+}
+
+export async function reorderCategoriesAction(
+  ids: string[],
+): Promise<ActionResult> {
+  const user = await requireUser();
+  await reorderCategories(user.id, parseCategoryOrder(ids));
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
 
 export async function removeCategoryAction(id: string): Promise<ActionResult> {

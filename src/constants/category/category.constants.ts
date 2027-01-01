@@ -2,6 +2,8 @@ import type { CategoryInput } from "@/types/category/category.types";
 
 export const CATEGORY_NAME_LENGTH = 30;
 
+export const CATEGORY_ORDER_LIMIT = 500;
+
 export const TAG_NAME_LENGTH = 30;
 
 export const DEFAULT_CATEGORIES: CategoryInput[] = [

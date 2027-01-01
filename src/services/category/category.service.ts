@@ -4,17 +4,21 @@ import { DEFAULT_CATEGORIES } from "@/constants/category/category.constants";
 import { prisma } from "@/lib/database/prisma";
 import { isDuplicateError } from "@/lib/database/prisma-errors";
 import { parseIcon, parseTone } from "@/lib/icon/icon-input";
-import type { ActionResult } from "@/types/action/action.types";
 import type {
   CategoryInput,
   CategoryView,
+  SaveCategoryResult,
   TagView,
 } from "@/types/category/category.types";
 
 export async function seedUser(userId: string) {
   await prisma.$transaction([
     prisma.category.createMany({
-      data: DEFAULT_CATEGORIES.map((category) => ({ ...category, userId })),
+      data: DEFAULT_CATEGORIES.map((category, position) => ({
+        ...category,
+        position,
+        userId,
+      })),
     }),
     prisma.moneyAccount.create({
       data: { userId, name: "Cash", type: "CASH", tone: "green" },
@@ -25,7 +29,7 @@ export async function seedUser(userId: string) {
 export async function getCategories(userId: string): Promise<CategoryView[]> {
   const categories = await prisma.category.findMany({
     where: { userId },
-    orderBy: { id: "asc" },
+    orderBy: [{ position: "asc" }, { id: "asc" }],
   });
 
   return categories.map(({ id, type, name, icon, tone }) => ({
@@ -35,6 +39,18 @@ export async function getCategories(userId: string): Promise<CategoryView[]> {
     icon: parseIcon(icon) ?? "other",
     tone: parseTone(tone),
   }));
+}
+
+export async function getCategoryEntryCounts(userId: string) {
+  const groups = await prisma.entry.groupBy({
+    by: ["categoryId"],
+    where: { userId, categoryId: { not: null } },
+    _count: true,
+  });
+
+  return Object.fromEntries(
+    groups.map(({ categoryId, _count }) => [categoryId, _count]),
+  );
 }
 
 export async function getTags(userId: string): Promise<TagView[]> {
@@ -49,11 +65,19 @@ export async function saveCategory(
   userId: string,
   id: string | null,
   input: CategoryInput,
-): Promise<ActionResult> {
+): Promise<SaveCategoryResult> {
   try {
     if (!id) {
-      await prisma.category.create({ data: { ...input, userId } });
-      return { ok: true };
+      const last = await prisma.category.findFirst({
+        where: { userId, type: input.type },
+        orderBy: { position: "desc" },
+        select: { position: true },
+      });
+      const category = await prisma.category.create({
+        data: { ...input, userId, position: (last?.position ?? -1) + 1 },
+        select: { id: true },
+      });
+      return { ok: true, id: category.id };
     }
 
     const { type, ...data } = input;
@@ -62,7 +86,7 @@ export async function saveCategory(
       data,
     });
     return count
-      ? { ok: true }
+      ? { ok: true, id }
       : { ok: false, error: "That category no longer exists." };
   } catch (error) {
     if (isDuplicateError(error)) {
@@ -71,6 +95,14 @@ export async function saveCategory(
 
     throw error;
   }
+}
+
+export async function reorderCategories(userId: string, ids: string[]) {
+  await prisma.$transaction(
+    ids.map((id, position) =>
+      prisma.category.updateMany({ where: { id, userId }, data: { position } }),
+    ),
+  );
 }
 
 export async function removeCategory(userId: string, id: string) {
