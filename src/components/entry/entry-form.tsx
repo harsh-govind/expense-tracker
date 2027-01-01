@@ -116,9 +116,11 @@ export function EntryForm({ entry, options }: EntryFormProps) {
       return;
     }
 
+    let alerts: string[] = [];
+
     run(
-      () =>
-        saveEntryAction(entry?.id ?? null, {
+      async () => {
+        const result = await saveEntryAction(entry?.id ?? null, {
           type,
           title,
           description,
@@ -136,9 +138,17 @@ export function EntryForm({ entry, options }: EntryFormProps) {
               }))
             : [],
           tags,
-        }),
+        });
+
+        if (result.ok) {
+          alerts = result.alerts;
+        }
+
+        return result;
+      },
       () => {
         toast.success(`${formatMoney(amount)} saved`);
+        alerts.forEach((alert) => toast.warning(alert));
         leave();
       },
     );

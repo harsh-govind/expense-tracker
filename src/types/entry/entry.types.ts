@@ -1,4 +1,5 @@
 import type { AccountView } from "@/types/account/account.types";
+import type { ActionResult } from "@/types/action/action.types";
 import type { CategoryView, TagView } from "@/types/category/category.types";
 import type { IconName } from "@/types/icon/icon.types";
 import type { ToneName } from "@/types/icon/tone.types";
@@ -25,6 +26,10 @@ export interface EntryInput {
   shares: SplitShare[];
   tags: string[];
 }
+
+export type SaveEntryResult =
+  | { ok: true; alerts: string[] }
+  | Extract<ActionResult, { ok: false }>;
 
 export interface EntryView {
   id: string;
