@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import { prisma } from "@/lib/database/prisma";
 import { parseTone } from "@/lib/icon/icon-input";
+import { track } from "@/services/history/history-recorder";
 import type { AccountInput, AccountView } from "@/types/account/account.types";
 import type { ActionResult, SaveResult } from "@/types/action/action.types";
 
@@ -39,7 +40,11 @@ export const getAccounts = cache(
       accounts.map(({ id, openingBalance }) => [id, Number(openingBalance)]),
     );
 
-    function add(accountId: string | null, amount: bigint | null, sign: 1 | -1) {
+    function add(
+      accountId: string | null,
+      amount: bigint | null,
+      sign: 1 | -1,
+    ) {
       const owner = owners.get(accountId ?? "");
 
       if (owner) {
@@ -93,7 +98,7 @@ async function isLinkable(userId: string, accountId: string | null) {
   return count === 1;
 }
 
-export async function createAccount(
+async function insertAccount(
   userId: string,
   input: AccountInput,
 ): Promise<SaveResult> {
@@ -107,7 +112,7 @@ export async function createAccount(
   return { ok: true, id };
 }
 
-export async function updateAccount(
+async function writeAccount(
   userId: string,
   id: string,
   input: AccountInput,
@@ -125,7 +130,7 @@ export async function updateAccount(
   return count ? { ok: true } : { ok: false, error: MISSING_ACCOUNT };
 }
 
-export async function removeAccount(
+async function deleteAccount(
   userId: string,
   id: string,
 ): Promise<ActionResult> {
@@ -165,7 +170,7 @@ export async function removeAccount(
   return { ok: true };
 }
 
-export async function restoreAccount(
+async function unarchiveAccount(
   userId: string,
   id: string,
 ): Promise<ActionResult> {
@@ -187,4 +192,33 @@ export async function restoreAccount(
     data: { archivedAt: null },
   });
   return { ok: true };
+}
+
+export function createAccount(
+  userId: string,
+  input: AccountInput,
+): Promise<SaveResult> {
+  return track(userId, "ACCOUNT", null, () => insertAccount(userId, input));
+}
+
+export function updateAccount(
+  userId: string,
+  id: string,
+  input: AccountInput,
+): Promise<ActionResult> {
+  return track(userId, "ACCOUNT", id, () => writeAccount(userId, id, input));
+}
+
+export function removeAccount(
+  userId: string,
+  id: string,
+): Promise<ActionResult> {
+  return track(userId, "ACCOUNT", id, () => deleteAccount(userId, id));
+}
+
+export function restoreAccount(
+  userId: string,
+  id: string,
+): Promise<ActionResult> {
+  return track(userId, "ACCOUNT", id, () => unarchiveAccount(userId, id));
 }

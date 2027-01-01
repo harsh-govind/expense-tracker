@@ -4,6 +4,7 @@ import { DEFAULT_CATEGORIES } from "@/constants/category/category.constants";
 import { prisma } from "@/lib/database/prisma";
 import { isDuplicateError } from "@/lib/database/prisma-errors";
 import { parseIcon, parseTone } from "@/lib/icon/icon-input";
+import { recordEvent, track } from "@/services/history/history-recorder";
 import type { ActionResult, SaveResult } from "@/types/action/action.types";
 import type {
   CategoryInput,
@@ -63,7 +64,7 @@ export async function getTags(userId: string): Promise<TagView[]> {
   });
 }
 
-export async function saveCategory(
+async function writeCategory(
   userId: string,
   id: string | null,
   input: CategoryInput,
@@ -87,12 +88,13 @@ export async function saveCategory(
       where: { id, userId, type },
       data,
     });
-    return count
-      ? { ok: true, id }
-      : { ok: false, error: MISSING_CATEGORY };
+    return count ? { ok: true, id } : { ok: false, error: MISSING_CATEGORY };
   } catch (error) {
     if (isDuplicateError(error)) {
-      return { ok: false, error: "You already have a category with that name." };
+      return {
+        ok: false,
+        error: "You already have a category with that name.",
+      };
     }
 
     throw error;
@@ -100,11 +102,32 @@ export async function saveCategory(
 }
 
 export async function reorderCategories(userId: string, ids: string[]) {
+  const before = await getCategories(userId);
   await prisma.$transaction(
     ids.map((id, position) =>
       prisma.category.updateMany({ where: { id, userId }, data: { position } }),
     ),
   );
+  const moved = before.filter(({ id }) => ids.includes(id));
+  const after = ids.flatMap(
+    (id) => moved.find((category) => category.id === id) ?? [],
+  );
+
+  if (after.some(({ id }, index) => id !== moved[index].id)) {
+    await recordEvent(userId, {
+      action: "UPDATE",
+      area: "CATEGORY",
+      itemId: null,
+      title: "order",
+      changes: [
+        {
+          field: "Order",
+          before: moved.map(({ name }) => name),
+          after: after.map(({ name }) => name),
+        },
+      ],
+    });
+  }
 }
 
 async function findBudgetNeeding(
@@ -123,7 +146,7 @@ async function findBudgetNeeding(
   return budgets.find(({ _count }) => _count[kind] === 1)?.name ?? null;
 }
 
-export async function removeCategory(
+async function deleteCategory(
   userId: string,
   id: string,
 ): Promise<ActionResult> {
@@ -142,10 +165,7 @@ export async function removeCategory(
   return count ? { ok: true } : { ok: false, error: MISSING_CATEGORY };
 }
 
-export async function removeTag(
-  userId: string,
-  id: string,
-): Promise<ActionResult> {
+async function deleteTag(userId: string, id: string): Promise<ActionResult> {
   const budget = await findBudgetNeeding(userId, "tags", id);
 
   if (budget) {
@@ -159,4 +179,23 @@ export async function removeTag(
   return count
     ? { ok: true }
     : { ok: false, error: "That tag no longer exists." };
+}
+
+export function saveCategory(
+  userId: string,
+  id: string | null,
+  input: CategoryInput,
+): Promise<SaveResult> {
+  return track(userId, "CATEGORY", id, () => writeCategory(userId, id, input));
+}
+
+export function removeCategory(
+  userId: string,
+  id: string,
+): Promise<ActionResult> {
+  return track(userId, "CATEGORY", id, () => deleteCategory(userId, id));
+}
+
+export function removeTag(userId: string, id: string): Promise<ActionResult> {
+  return track(userId, "TAG", id, () => deleteTag(userId, id));
 }

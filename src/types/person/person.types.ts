@@ -32,7 +32,7 @@ export interface PersonHistoryItem {
 }
 
 export type CreatePersonResult =
-  | { ok: true; person: PersonView }
+  | { ok: true; id: string; person: PersonView }
   | { ok: false; error: string };
 
 export interface PersonAvatarProps {

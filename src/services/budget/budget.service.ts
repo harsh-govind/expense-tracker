@@ -15,6 +15,7 @@ import { fromDateKey, toDateKey, todayKey } from "@/lib/date/date";
 import { parseIcon, parseTone } from "@/lib/icon/icon-input";
 import { getAccounts } from "@/services/account/account.service";
 import { getCategories, getTags } from "@/services/category/category.service";
+import { track } from "@/services/history/history-recorder";
 import type { ActionResult, SaveResult } from "@/types/action/action.types";
 import type {
   BudgetFormOptions,
@@ -181,7 +182,7 @@ export async function getBudgetAlerts(userId: string, entry: BudgetMatch) {
     .filter((alert) => alert !== null);
 }
 
-export async function saveBudget(
+async function writeBudget(
   userId: string,
   id: string | null,
   input: BudgetInput,
@@ -281,7 +282,7 @@ export async function saveBudget(
   return { ok: true, id };
 }
 
-export async function pauseBudget(
+async function setBudgetPaused(
   userId: string,
   id: string,
   isPaused: boolean,
@@ -293,10 +294,32 @@ export async function pauseBudget(
   return count ? { ok: true } : { ok: false, error: MISSING_BUDGET };
 }
 
-export async function removeBudget(
+async function deleteBudget(userId: string, id: string): Promise<ActionResult> {
+  const { count } = await prisma.budget.deleteMany({ where: { id, userId } });
+  return count ? { ok: true } : { ok: false, error: MISSING_BUDGET };
+}
+
+export function saveBudget(
+  userId: string,
+  id: string | null,
+  input: BudgetInput,
+): Promise<SaveResult> {
+  return track(userId, "BUDGET", id, () => writeBudget(userId, id, input));
+}
+
+export function pauseBudget(
+  userId: string,
+  id: string,
+  isPaused: boolean,
+): Promise<ActionResult> {
+  return track(userId, "BUDGET", id, () =>
+    setBudgetPaused(userId, id, isPaused),
+  );
+}
+
+export function removeBudget(
   userId: string,
   id: string,
 ): Promise<ActionResult> {
-  const { count } = await prisma.budget.deleteMany({ where: { id, userId } });
-  return count ? { ok: true } : { ok: false, error: MISSING_BUDGET };
+  return track(userId, "BUDGET", id, () => deleteBudget(userId, id));
 }

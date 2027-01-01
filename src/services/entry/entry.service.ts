@@ -9,6 +9,7 @@ import { addMonths, fromDateKey, toDateKey, todayKey } from "@/lib/date/date";
 import { parseIcon, parseTone } from "@/lib/icon/icon-input";
 import { getAccounts } from "@/services/account/account.service";
 import { getCategories, getTags } from "@/services/category/category.service";
+import { track } from "@/services/history/history-recorder";
 import { getPeople } from "@/services/person/person.service";
 import type { ActionResult, SaveResult } from "@/types/action/action.types";
 import type { BudgetRange, BudgetView } from "@/types/budget/budget.types";
@@ -229,7 +230,7 @@ async function findMissingReference(userId: string, input: EntryInput) {
   };
 }
 
-export async function saveEntry(
+async function writeEntry(
   userId: string,
   id: string | null,
   input: EntryInput,
@@ -297,10 +298,19 @@ export async function saveEntry(
   return { ok: true, id };
 }
 
-export async function removeEntry(
-  userId: string,
-  id: string,
-): Promise<ActionResult> {
+async function deleteEntry(userId: string, id: string): Promise<ActionResult> {
   const { count } = await prisma.entry.deleteMany({ where: { id, userId } });
   return count ? { ok: true } : { ok: false, error: MISSING_ENTRY };
+}
+
+export function saveEntry(
+  userId: string,
+  id: string | null,
+  input: EntryInput,
+): Promise<SaveResult> {
+  return track(userId, "ENTRY", id, () => writeEntry(userId, id, input));
+}
+
+export function removeEntry(userId: string, id: string): Promise<ActionResult> {
+  return track(userId, "ENTRY", id, () => deleteEntry(userId, id));
 }

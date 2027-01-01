@@ -5,6 +5,7 @@ import { isDuplicateError } from "@/lib/database/prisma-errors";
 import { fromDateKey, toDateKey } from "@/lib/date/date";
 import { parseTone } from "@/lib/icon/icon-input";
 import { formatMoney } from "@/lib/money/money";
+import { track } from "@/services/history/history-recorder";
 import type { ActionResult, SaveResult } from "@/types/action/action.types";
 import type {
   CreatePersonResult,
@@ -127,13 +128,13 @@ export async function getPersonHistory(
     .map(({ item }) => item);
 }
 
-export async function createPerson(
+async function insertPerson(
   userId: string,
   input: PersonInput,
 ): Promise<CreatePersonResult> {
   try {
     const { id } = await prisma.person.create({ data: { ...input, userId } });
-    return { ok: true, person: { ...input, id, balance: 0 } };
+    return { ok: true, id, person: { ...input, id, balance: 0 } };
   } catch (error) {
     if (isDuplicateError(error)) {
       return { ok: false, error: DUPLICATE_PERSON };
@@ -143,7 +144,7 @@ export async function createPerson(
   }
 }
 
-export async function updatePerson(
+async function writePerson(
   userId: string,
   id: string,
   input: PersonInput,
@@ -165,10 +166,7 @@ export async function updatePerson(
   }
 }
 
-export async function removePerson(
-  userId: string,
-  id: string,
-): Promise<ActionResult> {
+async function deletePerson(userId: string, id: string): Promise<ActionResult> {
   const { count } = await prisma.person.deleteMany({
     where: {
       id,
@@ -181,10 +179,13 @@ export async function removePerson(
 
   return count
     ? { ok: true }
-    : { ok: false, error: "You share entries with them, so they have to stay." };
+    : {
+        ok: false,
+        error: "You share entries with them, so they have to stay.",
+      };
 }
 
-export async function createSettlement(
+async function insertSettlement(
   userId: string,
   { personId, accountId, date, ...data }: SettlementInput,
 ): Promise<SaveResult> {
@@ -205,7 +206,7 @@ export async function createSettlement(
   return { ok: true, id };
 }
 
-export async function removeSettlement(
+async function deleteSettlement(
   userId: string,
   id: string,
 ): Promise<ActionResult> {
@@ -215,4 +216,42 @@ export async function removeSettlement(
   return count
     ? { ok: true }
     : { ok: false, error: "That settlement no longer exists." };
+}
+
+export function updatePerson(
+  userId: string,
+  id: string,
+  input: PersonInput,
+): Promise<ActionResult> {
+  return track(userId, "PERSON", id, () => writePerson(userId, id, input));
+}
+
+export function removePerson(
+  userId: string,
+  id: string,
+): Promise<ActionResult> {
+  return track(userId, "PERSON", id, () => deletePerson(userId, id));
+}
+
+export function createSettlement(
+  userId: string,
+  input: SettlementInput,
+): Promise<SaveResult> {
+  return track(userId, "SETTLEMENT", null, () =>
+    insertSettlement(userId, input),
+  );
+}
+
+export function removeSettlement(
+  userId: string,
+  id: string,
+): Promise<ActionResult> {
+  return track(userId, "SETTLEMENT", id, () => deleteSettlement(userId, id));
+}
+
+export function createPerson(
+  userId: string,
+  input: PersonInput,
+): Promise<CreatePersonResult> {
+  return track(userId, "PERSON", null, () => insertPerson(userId, input));
 }
