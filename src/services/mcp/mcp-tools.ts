@@ -1,0 +1,23 @@
+import "server-only";
+
+import { BUDGET_TOOLS } from "@/services/mcp/mcp-budget-tools";
+import { ENTRY_TOOLS } from "@/services/mcp/mcp-entry-tools";
+import { OVERVIEW_TOOLS } from "@/services/mcp/mcp-overview-tools";
+import {
+  ACCOUNT_TOOLS,
+  CATEGORY_TOOLS,
+  PERSON_TOOLS,
+} from "@/services/mcp/mcp-setup-tools";
+
+export const MCP_TOOLS = [
+  ...OVERVIEW_TOOLS,
+  ...ENTRY_TOOLS,
+  ...PERSON_TOOLS,
+  ...BUDGET_TOOLS,
+  ...ACCOUNT_TOOLS,
+  ...CATEGORY_TOOLS,
+];
+
+export function getToolTitle(name: string) {
+  return MCP_TOOLS.find((tool) => tool.name === name)?.title ?? name;
+}
