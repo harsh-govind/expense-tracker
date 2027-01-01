@@ -23,7 +23,11 @@ import { forgetPush } from "@/lib/push/push-client";
 import type { SettingsProps } from "@/types/settings/settings.types";
 
 const LINKS = [
-  { label: "Notifications", href: APP_ROUTES.notifications, icon: "bell" },
+  {
+    label: "Notifications",
+    href: APP_ROUTES.notificationSettings,
+    icon: "bell",
+  },
   { label: "Savings goals", href: APP_ROUTES.goals, icon: "goal" },
   { label: "Import and export", href: APP_ROUTES.data, icon: "data" },
   { label: "History", href: APP_ROUTES.history, icon: "history" },
