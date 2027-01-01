@@ -11,6 +11,7 @@ import {
   APP_SHORT_NAME,
 } from "@/constants/app/app.constants";
 import { ThemeProvider } from "@/contexts/theme/theme-context";
+import { splashImages } from "@/lib/pwa/splash";
 import type { AppLayoutProps } from "@/types/layout/layout.types";
 
 import "./globals.css";
@@ -34,7 +35,12 @@ export const metadata: Metadata = {
     capable: true,
     title: APP_SHORT_NAME,
     statusBarStyle: "default",
+    startupImage: splashImages.map(({ name, media }) => ({
+      url: `/splash/${name}`,
+      media,
+    })),
   },
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 export const viewport: Viewport = {
