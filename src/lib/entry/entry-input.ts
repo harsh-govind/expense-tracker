@@ -7,7 +7,6 @@ import {
   SPLIT_MODES,
 } from "@/constants/entry/entry.constants";
 import { parseDateKey } from "@/lib/date/date";
-import { parseIcon } from "@/lib/icon/icon-input";
 import { parseAmount, parseId, parseText, toFields } from "@/lib/input/input";
 import { splitAmount } from "@/lib/split/split";
 import type { ParseResult } from "@/types/action/action.types";
@@ -67,7 +66,6 @@ export function parseEntryInput(input: unknown): ParseResult<EntryInput> {
     paidById,
     title: parseText(fields.title, ENTRY_LIMITS.title),
     description: parseText(fields.description, ENTRY_LIMITS.description),
-    icon: parseIcon(fields.icon),
     accountId: paidById ? null : parseId(fields.accountId),
     toAccountId: type === "TRANSFER" ? parseId(fields.toAccountId) : null,
     categoryId: type === "TRANSFER" ? null : parseId(fields.categoryId),

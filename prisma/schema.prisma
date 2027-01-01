@@ -186,7 +186,6 @@ model Entry {
   type        EntryType
   title       String
   description String        @default("")
-  icon        String?
   amount      BigInt
   myShare     BigInt
   date        DateTime      @db.Date

@@ -43,10 +43,9 @@ function toEntryView(entry: EntryRow): EntryView {
     type: entry.type,
     title: entry.title,
     icon:
-      parseIcon(entry.icon) ??
-      (entry.type === "TRANSFER"
+      entry.type === "TRANSFER"
         ? "transfer"
-        : (parseIcon(entry.category?.icon) ?? "other")),
+        : (parseIcon(entry.category?.icon) ?? "other"),
     tone: parseTone(entry.category?.tone),
     amount: Number(entry.amount),
     myShare: Number(entry.myShare),
@@ -121,7 +120,6 @@ export async function getEntryDraft(
     type: entry.type,
     title: entry.title,
     description: entry.description,
-    icon: parseIcon(entry.icon),
     amount: Number(entry.amount),
     date: toDateKey(entry.date),
     accountId: entry.accountId,

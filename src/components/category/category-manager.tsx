@@ -57,7 +57,7 @@ export function CategoryManager({
     <>
       <PageHeader
         title="Categories and tags"
-        backHref={APP_ROUTES.settings}
+        backHref={APP_ROUTES.home}
         action={
           <Button
             variant="secondary"

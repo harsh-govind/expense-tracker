@@ -4,6 +4,7 @@ import { Collapsible } from "@base-ui/react/collapsible";
 import { Form } from "@base-ui/react/form";
 import { Input as BaseInput } from "@base-ui/react/input";
 import { Toggle } from "@base-ui/react/toggle";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
@@ -12,7 +13,6 @@ import { CategoryForm } from "@/components/category/category-form";
 import { SplitEditor } from "@/components/entry/split-editor";
 import { TagInput } from "@/components/entry/tag-input";
 import { Icon } from "@/components/icon/icon";
-import { IconPicker } from "@/components/icon/icon-picker";
 import { IconTile } from "@/components/icon/icon-tile";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -80,7 +80,6 @@ export function EntryForm({ entry, options }: EntryFormProps) {
   );
   const [tags, setTags] = useState(entry?.tags ?? []);
   const [description, setDescription] = useState(entry?.description ?? "");
-  const [icon, setIcon] = useState(entry?.icon ?? null);
 
   const amount = parseMoney(amountText) ?? 0;
   const isExpense = type === "EXPENSE";
@@ -123,7 +122,6 @@ export function EntryForm({ entry, options }: EntryFormProps) {
           type,
           title,
           description,
-          icon,
           amount,
           date,
           accountId,
@@ -204,39 +202,52 @@ export function EntryForm({ entry, options }: EntryFormProps) {
         />
 
         {isTransfer ? null : (
-          <div
-            role="group"
-            aria-label="Category"
-            className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-1"
-          >
-            {visibleCategories.map((option) => (
-              <Toggle
-                key={option.id}
-                pressed={option.id === categoryId}
-                onPressedChange={() =>
-                  setCategoryId(option.id === categoryId ? null : option.id)
-                }
-                className={joinClassNames(
-                  "grid min-w-0 justify-items-center gap-1.5 rounded-xl px-1 py-2 text-xs font-medium transition-colors",
-                  option.id === categoryId
-                    ? "bg-muted text-foreground ring-2 ring-foreground"
-                    : "text-secondary hover:bg-muted",
-                )}
+          <div className="grid gap-1">
+            <div className="flex items-center justify-between text-[13px] font-medium text-secondary md:hidden">
+              Category
+              <Link
+                href={APP_ROUTES.categories}
+                className="flex min-h-9 items-center underline underline-offset-4"
               >
-                <IconTile name={option.icon} tone={option.tone} />
-                <span className="w-full truncate text-center">{option.name}</span>
-              </Toggle>
-            ))}
-            <PlainButton
-              aria-label="New category"
-              onClick={() => setIsAddingCategory(true)}
-              className="grid min-w-0 content-start justify-items-center gap-1.5 rounded-xl px-1 py-2 text-xs font-medium text-secondary transition-colors hover:bg-muted"
+                Manage
+              </Link>
+            </div>
+            <div
+              role="group"
+              aria-label="Category"
+              className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-1"
             >
-              <span className="flex size-11 items-center justify-center rounded-xl border border-dashed">
-                <Icon name="plus" />
-              </span>
-              New
-            </PlainButton>
+              {visibleCategories.map((option) => (
+                <Toggle
+                  key={option.id}
+                  pressed={option.id === categoryId}
+                  onPressedChange={() =>
+                    setCategoryId(option.id === categoryId ? null : option.id)
+                  }
+                  className={joinClassNames(
+                    "grid min-w-0 justify-items-center gap-1.5 rounded-xl px-1 py-2 text-xs font-medium transition-colors",
+                    option.id === categoryId
+                      ? "bg-muted text-foreground ring-2 ring-foreground"
+                      : "text-secondary hover:bg-muted",
+                  )}
+                >
+                  <IconTile name={option.icon} tone={option.tone} />
+                  <span className="w-full truncate text-center">
+                    {option.name}
+                  </span>
+                </Toggle>
+              ))}
+              <PlainButton
+                aria-label="New category"
+                onClick={() => setIsAddingCategory(true)}
+                className="grid min-w-0 content-start justify-items-center gap-1.5 rounded-xl px-1 py-2 text-xs font-medium text-secondary transition-colors hover:bg-muted"
+              >
+                <span className="flex size-11 items-center justify-center rounded-xl border border-dashed">
+                  <Icon name="plus" />
+                </span>
+                New
+              </PlainButton>
+            </div>
           </div>
         )}
 
@@ -244,11 +255,7 @@ export function EntryForm({ entry, options }: EntryFormProps) {
           {paidByOther ? null : (
             <Field
               label={
-                isTransfer
-                  ? "From"
-                  : isExpense
-                    ? "Paid from"
-                    : "Received in"
+                isTransfer ? "From" : isExpense ? "Paid from" : "Received in"
               }
             >
               <Select
@@ -323,12 +330,10 @@ export function EntryForm({ entry, options }: EntryFormProps) {
 
         <Collapsible.Root
           className="rounded-2xl border bg-surface"
-          defaultOpen={Boolean(
-            entry?.tags.length || entry?.description || entry?.icon,
-          )}
+          defaultOpen={Boolean(entry?.tags.length || entry?.description)}
         >
           <Collapsible.Trigger className="group flex min-h-13 w-full items-center justify-between px-4 text-[15px] font-medium">
-            Tags, note and icon
+            Tags and note
             <Icon
               name="next"
               className="size-4 text-subtle transition-transform group-data-panel-open:rotate-90"
@@ -347,26 +352,6 @@ export function EntryForm({ entry, options }: EntryFormProps) {
                 onChange={(event) => setDescription(event.target.value)}
               />
             </Field>
-            <div className="grid gap-2">
-              <div className="flex min-h-7 items-center justify-between">
-                <span className="text-[13px] font-medium text-secondary">
-                  Icon
-                </span>
-                {icon ? (
-                  <PlainButton
-                    onClick={() => setIcon(null)}
-                    className="text-[13px] font-medium text-secondary underline underline-offset-4"
-                  >
-                    Use the category icon
-                  </PlainButton>
-                ) : null}
-              </div>
-              <IconPicker
-                value={icon}
-                tone={category?.tone ?? "gray"}
-                onChange={setIcon}
-              />
-            </div>
           </Collapsible.Panel>
         </Collapsible.Root>
 
