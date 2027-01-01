@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { AccountForm } from "@/components/account/account-form";
 import { AccountRow } from "@/components/account/account-row";
+import { CardBills } from "@/components/account/card-bills";
 import { Icon } from "@/components/icon/icon";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -15,11 +16,11 @@ import { restoreAccountAction } from "@/lib/account/account-actions";
 import { getNetBalance } from "@/lib/account/account-balance";
 import { formatMoney } from "@/lib/money/money";
 import type {
-  AccountManagerProps,
+  AccountsViewProps,
   AccountView,
 } from "@/types/account/account.types";
 
-export function AccountManager({ accounts }: AccountManagerProps) {
+export function AccountManager({ accounts, cycles, today }: AccountsViewProps) {
   const { isPending, run } = useAction();
   const [editing, setEditing] = useState<AccountView | "new" | null>(null);
   const active = accounts.filter((account) => !account.isArchived);
@@ -70,6 +71,7 @@ export function AccountManager({ accounts }: AccountManagerProps) {
           />
         )}
       </Card>
+      <CardBills cycles={cycles} today={today} />
       {archived.length ? (
         <Card title="Removed">
           <ul className="-my-1 divide-y">

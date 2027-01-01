@@ -56,6 +56,8 @@ export function AccountForm({ account, banks, onDone }: AccountFormProps) {
           lastFour: form.get("lastFour"),
           openingBalance: isCredit ? -signed : signed,
           creditLimit: parseMoney(String(form.get("creditLimit") ?? "")),
+          statementDay: form.get("statementDay"),
+          dueDay: form.get("dueDay"),
           linkedAccountId: form.get("linkedAccountId"),
         }),
       onDone,
@@ -137,8 +139,39 @@ export function AccountForm({ account, banks, onDone }: AccountFormProps) {
           />
         </Field>
       ) : null}
+      {isCredit ? (
+        <div className="grid grid-cols-2 gap-3">
+          <Field
+            label="Statement day"
+            hint="Like 18"
+            invalidMessage="Enter 1 to 31."
+          >
+            <Input
+              name="statementDay"
+              inputMode="numeric"
+              pattern="[1-9]|[12][0-9]|3[01]"
+              defaultValue={account?.statementDay ?? ""}
+            />
+          </Field>
+          <Field
+            label="Due day"
+            hint="For bill reminders"
+            invalidMessage="Enter 1 to 31."
+          >
+            <Input
+              name="dueDay"
+              inputMode="numeric"
+              pattern="[1-9]|[12][0-9]|3[01]"
+              defaultValue={account?.dueDay ?? ""}
+            />
+          </Field>
+        </div>
+      ) : null}
       {type === "CASH" ? null : (
-        <Field label="Last 4 digits (optional)" invalidMessage="Enter 4 digits.">
+        <Field
+          label="Last 4 digits (optional)"
+          invalidMessage="Enter 4 digits."
+        >
           <Input
             name="lastFour"
             inputMode="numeric"
