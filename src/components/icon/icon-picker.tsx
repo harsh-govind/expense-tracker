@@ -1,5 +1,6 @@
 "use client";
 
+import { Toggle } from "@base-ui/react/toggle";
 import type { CSSProperties } from "react";
 
 import { Icon } from "@/components/icon/icon";
@@ -20,12 +21,11 @@ export function IconPicker({ value, tone, onChange }: IconPickerProps) {
       className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1.5"
     >
       {PICKER_ICON_NAMES.map((name) => (
-        <button
+        <Toggle
           key={name}
-          type="button"
           aria-label={name}
-          aria-pressed={name === value}
-          onClick={() => onChange(name)}
+          pressed={name === value}
+          onPressedChange={() => onChange(name)}
           className={joinClassNames(
             "flex h-11 items-center justify-center rounded-xl transition-colors",
             name === value
@@ -34,7 +34,7 @@ export function IconPicker({ value, tone, onChange }: IconPickerProps) {
           )}
         >
           <Icon name={name} />
-        </button>
+        </Toggle>
       ))}
     </div>
   );
@@ -44,12 +44,11 @@ export function TonePicker({ value, onChange }: TonePickerProps) {
   return (
     <div role="group" aria-label="Color" className="flex flex-wrap gap-1">
       {TONES.map((tone) => (
-        <button
+        <Toggle
           key={tone}
-          type="button"
           aria-label={tone}
-          aria-pressed={tone === value}
-          onClick={() => onChange(tone)}
+          pressed={tone === value}
+          onPressedChange={() => onChange(tone)}
           className="flex size-9 items-center justify-center rounded-full"
         >
           <span
@@ -60,7 +59,7 @@ export function TonePicker({ value, onChange }: TonePickerProps) {
                 "ring-2 ring-foreground ring-offset-2 ring-offset-surface",
             )}
           />
-        </button>
+        </Toggle>
       ))}
     </div>
   );
