@@ -22,7 +22,7 @@ import type {
   ImportRow,
 } from "@/types/data/data.types";
 
-function parseRows(value: unknown): ImportRow[] {
+function parseRows(accountId: string, value: unknown): ImportRow[] {
   return Array.isArray(value)
     ? value.slice(0, IMPORT_MAX_ROWS).flatMap((item) => {
         const fields = toFields(item);
@@ -34,7 +34,11 @@ function parseRows(value: unknown): ImportRow[] {
               amount,
               title: parseText(fields.title, ENTRY_LIMITS.title),
               type: fields.type === "INCOME" ? "INCOME" : "EXPENSE",
+              accountId,
+              toAccountId: null,
               categoryId: parseId(fields.categoryId),
+              description: "",
+              tags: [],
             }
           : [];
       })
@@ -46,7 +50,7 @@ export async function previewImportAction(
   rows: unknown,
 ): Promise<ImportPreview> {
   const user = await requireUser();
-  return previewImport(user.id, String(accountId), parseRows(rows));
+  return previewImport(user.id, parseRows(String(accountId), rows));
 }
 
 export async function importEntriesAction(
@@ -58,9 +62,8 @@ export async function importEntriesAction(
   const user = await requireUser();
   const result = await importEntries(
     user.id,
-    String(accountId),
     parseText(name, IMPORT_NAME_LENGTH) || "a file",
-    parseRows(rows),
+    parseRows(String(accountId), rows),
     isRecord === true,
   );
   revalidatePath("/", "layout");

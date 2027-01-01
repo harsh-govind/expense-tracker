@@ -1,5 +1,7 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { prisma } from "@/lib/database/prisma";
 import { fromDateKey, toDateKey } from "@/lib/date/date";
 import { parseEntryInput } from "@/lib/entry/entry-input";
@@ -11,13 +13,14 @@ import type {
   ImportPreview,
   ImportResult,
   ImportRow,
-  StatementRow,
 } from "@/types/data/data.types";
-import type { EntryInput } from "@/types/entry/entry.types";
+import type { EntryInput, EntryTypeName } from "@/types/entry/entry.types";
 
 const KNOWN_ENTRIES = 3000;
 
 const MISSING_ACCOUNT = "That account no longer exists.";
+
+type ImportSides = Pick<EntryInput, "type" | "accountId" | "toAccountId">;
 
 function toTitleKey(title: string) {
   return title
@@ -27,25 +30,43 @@ function toTitleKey(title: string) {
     .trim();
 }
 
-function toDuplicateKey(date: string, amount: number, isIn: boolean) {
-  return `${date}:${amount}:${isIn}`;
+function toDuplicateKeys(
+  { type, accountId, toAccountId }: ImportSides,
+  date: string,
+  amount: number,
+) {
+  return [
+    ...(accountId
+      ? [`${accountId}:${date}:${amount}:${type === "INCOME"}`]
+      : []),
+    ...(toAccountId ? [`${toAccountId}:${date}:${amount}:true`] : []),
+  ];
+}
+
+async function hasEveryAccount(userId: string, rows: ImportSides[]) {
+  const ids = [
+    ...new Set(
+      rows
+        .flatMap(({ accountId, toAccountId }) => [accountId, toAccountId])
+        .filter((id) => id !== null),
+    ),
+  ];
+  const count = await prisma.moneyAccount.count({
+    where: { userId, id: { in: ids } },
+  });
+  return count === ids.length;
 }
 
 export async function previewImport(
   userId: string,
-  accountId: string,
-  rows: StatementRow[],
+  rows: ImportRow[],
 ): Promise<ImportPreview> {
-  const account = await prisma.moneyAccount.findFirst({
-    where: { id: accountId, userId },
-    select: { id: true },
-  });
+  if (!rows.length) {
+    return { ok: false, error: "Nothing to import." };
+  }
 
-  if (!account || !rows.length) {
-    return {
-      ok: false,
-      error: account ? "Nothing to import." : MISSING_ACCOUNT,
-    };
+  if (!(await hasEveryAccount(userId, rows))) {
+    return { ok: false, error: MISSING_ACCOUNT };
   }
 
   const dates = rows.map(({ date }) => date).sort();
@@ -53,13 +74,18 @@ export async function previewImport(
     prisma.entry.findMany({
       where: {
         userId,
-        OR: [{ accountId }, { toAccountId: accountId }],
         date: {
           gte: fromDateKey(dates[0]),
           lte: fromDateKey(dates[dates.length - 1]),
         },
       },
-      select: { date: true, amount: true, type: true, toAccountId: true },
+      select: {
+        date: true,
+        amount: true,
+        type: true,
+        accountId: true,
+        toAccountId: true,
+      },
     }),
     prisma.entry.findMany({
       where: { userId, categoryId: { not: null } },
@@ -72,12 +98,13 @@ export async function previewImport(
   const categories = new Map<string, string>();
 
   for (const entry of existing) {
-    const key = toDuplicateKey(
+    for (const key of toDuplicateKeys(
+      entry,
       toDateKey(entry.date),
       Number(entry.amount),
-      entry.type === "INCOME" || entry.toAccountId === accountId,
-    );
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    )) {
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
   }
 
   for (const { title, type, categoryId } of known) {
@@ -91,51 +118,59 @@ export async function previewImport(
   return {
     ok: true,
     rows: rows.map((row) => {
-      const key = toDuplicateKey(row.date, row.amount, row.type === "INCOME");
-      const count = counts.get(key) ?? 0;
-      counts.set(key, count - 1);
+      const keys = toDuplicateKeys(row, row.date, row.amount);
+      const isDuplicate = keys.some((key) => (counts.get(key) ?? 0) > 0);
+
+      for (const key of keys) {
+        counts.set(key, (counts.get(key) ?? 0) - 1);
+      }
+
       return {
         ...row,
-        isDuplicate: count > 0,
+        isDuplicate,
         categoryId:
-          categories.get(`${row.type}:${toTitleKey(row.title)}`) ?? null,
+          row.categoryId ??
+          categories.get(`${row.type}:${toTitleKey(row.title)}`) ??
+          null,
       };
     }),
   };
 }
 
-function describe({ date, title, amount, type }: EntryInput) {
-  return `${date}  ${type === "INCOME" ? "+" : "−"}${formatMoney(amount)}  ${title}`;
+function describe(
+  type: EntryTypeName,
+  date: string,
+  amount: number,
+  title: string,
+) {
+  const sign = { INCOME: "+", EXPENSE: "−", TRANSFER: "" }[type];
+  return `${date}  ${sign}${formatMoney(amount)}  ${title}`;
 }
 
 export async function importEntries(
   userId: string,
-  accountId: string,
   name: string,
   rows: ImportRow[],
   isRecord: boolean,
 ): Promise<ImportResult> {
-  const [account, categories] = await Promise.all([
-    prisma.moneyAccount.findFirst({
-      where: { id: accountId, userId },
-      select: { id: true },
-    }),
+  const [hasAccounts, categories] = await Promise.all([
+    hasEveryAccount(userId, rows),
     prisma.category.findMany({
       where: { userId },
       select: { id: true, type: true },
     }),
   ]);
 
-  if (!account) {
+  if (!hasAccounts) {
     return { ok: false, error: MISSING_ACCOUNT };
   }
 
-  const entries: EntryInput[] = [];
+  const entries: (EntryInput & { id: string })[] = [];
+  const entryIdsByTag = new Map<string, string[]>();
 
   for (const row of rows) {
     const parsed = parseEntryInput({
       ...row,
-      accountId,
       isRecord,
       categoryId: categories.some(
         ({ id, type }) => id === row.categoryId && type === row.type,
@@ -148,48 +183,77 @@ export async function importEntries(
       return parsed;
     }
 
-    entries.push(parsed.value);
+    const id = randomUUID();
+    entries.push({
+      ...parsed.value,
+      id,
+      title: parsed.value.title || "Imported",
+    });
+
+    for (const tag of parsed.value.tags) {
+      entryIdsByTag.set(tag, [...(entryIdsByTag.get(tag) ?? []), id]);
+    }
   }
 
   if (!entries.length) {
     return { ok: false, error: "Pick at least one row." };
   }
 
-  const batch = await prisma.importBatch.create({
-    data: {
-      userId,
-      name,
-      entries: {
-        createMany: {
-          data: entries.map((entry) => ({
-            userId,
-            type: entry.type,
-            title: entry.title || "Imported",
-            amount: entry.amount,
-            myShare: entry.amount,
-            isRecord,
-            date: fromDateKey(entry.date),
-            accountId,
-            categoryId: entry.categoryId,
-          })),
+  const batchId = randomUUID();
+  await prisma.$transaction([
+    prisma.importBatch.create({
+      data: {
+        id: batchId,
+        userId,
+        name,
+        entries: {
+          createMany: {
+            data: entries.map((entry) => ({
+              id: entry.id,
+              userId,
+              type: entry.type,
+              title: entry.title,
+              description: entry.description,
+              amount: entry.amount,
+              myShare: entry.amount,
+              isRecord,
+              date: fromDateKey(entry.date),
+              accountId: entry.accountId,
+              toAccountId: entry.toAccountId,
+              categoryId: entry.categoryId,
+            })),
+          },
         },
       },
-    },
-    select: { id: true },
-  });
+    }),
+    ...Array.from(entryIdsByTag, ([tag, ids]) => {
+      const connect = ids.map((id) => ({ id }));
+      return prisma.tag.upsert({
+        where: { userId_name: { userId, name: tag } },
+        create: { userId, name: tag, entries: { connect } },
+        update: { entries: { connect } },
+      });
+    }),
+  ]);
   await recordEvent(userId, {
     action: "CREATE",
     area: "IMPORT",
-    itemId: batch.id,
+    itemId: batchId,
     title: `of ${entries.length} entries from ${name}`,
     changes: [
       ...(isRecord
         ? [{ field: "Just a record", before: null, after: "Yes" }]
         : []),
-      { field: "Entries", before: null, after: entries.map(describe) },
+      {
+        field: "Entries",
+        before: null,
+        after: entries.map(({ type, date, amount, title }) =>
+          describe(type, date, amount, title),
+        ),
+      },
     ],
   });
-  return { ok: true, id: batch.id, count: entries.length };
+  return { ok: true, id: batchId, count: entries.length };
 }
 
 export async function listImports(userId: string): Promise<ImportBatchView[]> {
@@ -237,12 +301,8 @@ export async function undoImport(
     changes: [
       {
         field: "Entries",
-        before: batch.entries.map((entry) =>
-          [
-            toDateKey(entry.date),
-            `${entry.type === "INCOME" ? "+" : "−"}${formatMoney(Number(entry.amount))}`,
-            entry.title,
-          ].join("  "),
+        before: batch.entries.map(({ type, date, amount, title }) =>
+          describe(type, toDateKey(date), Number(amount), title),
         ),
         after: null,
       },

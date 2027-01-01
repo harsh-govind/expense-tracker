@@ -8,13 +8,18 @@ import {
   ATTACHMENT_NAME_LENGTH,
 } from "@/constants/attachment/attachment.constants";
 import {
+  IMPORT_CSV_COLUMNS,
+  IMPORT_CSV_MAX_CHARACTERS,
+  IMPORT_CSV_MAX_ROWS,
   IMPORT_MAX_ROWS,
   IMPORT_NAME_LENGTH,
 } from "@/constants/data/data.constants";
-import { ENTRY_LIMITS } from "@/constants/entry/entry.constants";
 import {
-  amountSchema,
-  dateSchema,
+  importEntrySchema,
+  mapRows,
+  readImportCsv,
+} from "@/lib/mcp/mcp-import";
+import {
   defineTool,
   idSchema,
   McpFile,
@@ -22,6 +27,7 @@ import {
   pick,
   referenceSchema,
   toPaise,
+  toRupees,
   unwrap,
 } from "@/lib/mcp/mcp-tool";
 import { getAccounts } from "@/services/account/account.service";
@@ -56,6 +62,7 @@ import {
   markNotificationsRead,
   saveNotificationChoices,
 } from "@/services/notification/notification.service";
+import type { ImportPreviewRow } from "@/types/data/data.types";
 
 const FILE_CHARACTERS = 4_000_000;
 
@@ -69,11 +76,12 @@ export const DATA_TOOLS = [
   defineTool({
     name: "import_entries",
     title: "Add many entries",
-    description:
-      "Add up to 500 expenses and income rows to one account in one go, for example from a statement or a list of past transactions. Rows already in that account on the same date with the same amount are skipped. undo_import removes them all.",
+    description: `Add many expenses, income rows and transfers in one go, for example from a statement or a list of past transactions. Send either csv (up to ${IMPORT_CSV_MAX_ROWS} rows, shortest for long lists) or entries (up to ${IMPORT_MAX_ROWS}). Each row can have its own account, note and tags. If any row is wrong, nothing is added and every problem is listed. Rows already in that account on the same date with the same amount are skipped and listed. undo_import removes them all.`,
     kind: "add",
     input: z.strictObject({
-      account: referenceSchema,
+      account: referenceSchema
+        .optional()
+        .describe("Used for rows that don't name their own account"),
       name: z
         .string()
         .min(1)
@@ -86,62 +94,107 @@ export const DATA_TOOLS = [
           "true keeps them in the log only, so balances, budgets and analytics don't change",
         ),
       skip_duplicates: z.boolean().default(true),
-      entries: z
-        .array(
-          z.strictObject({
-            date: dateSchema,
-            amount: amountSchema,
-            title: z.string().min(1).max(ENTRY_LIMITS.title),
-            type: z.enum(["EXPENSE", "INCOME"]).default("EXPENSE"),
-            category: referenceSchema
-              .optional()
-              .describe("Left out, it is guessed from similar past entries"),
-          }),
-        )
+      csv: z
+        .string()
         .min(1)
-        .max(IMPORT_MAX_ROWS),
+        .max(IMPORT_CSV_MAX_CHARACTERS)
+        .optional()
+        .describe(
+          `CSV text with a header row. Columns, in any order: ${IMPORT_CSV_COLUMNS.join(", ")}. date, amount and title are needed. They mean the same as in entries. Separate tags with ; and put double quotes around text that has a comma`,
+        ),
+      entries: z
+        .array(importEntrySchema)
+        .min(1)
+        .max(IMPORT_MAX_ROWS)
+        .optional(),
     }),
     run: async (userId, input) => {
+      if ((input.csv === undefined) === (input.entries === undefined)) {
+        throw new McpToolError("Send either csv or entries.");
+      }
+
       const [accounts, categories] = await Promise.all([
         getAccounts(userId),
         getCategories(userId),
       ]);
-      const account = pick(accounts, input.account, "account");
-      const rows = input.entries.map(({ category, amount, type, ...row }) => ({
-        ...row,
-        type,
-        amount: toPaise(amount),
-        categoryId: category
-          ? pick(
-              categories.filter((option) => option.type === type),
-              category,
-              `${type.toLowerCase()} category`,
-            ).id
-          : null,
-      }));
-      const preview = unwrap(await previewImport(userId, account.id, rows));
-      const picked = preview.rows
-        .map((row, index) => ({
-          ...row,
-          categoryId: rows[index].categoryId ?? row.categoryId,
-        }))
-        .filter((row) => !input.skip_duplicates || !row.isDuplicate);
-      const skipped = rows.length - picked.length;
+      const fallback = input.account
+        ? pick(accounts, input.account, "account")
+        : null;
+      const entries = input.entries ?? readImportCsv(input.csv ?? "");
+      const rows = mapRows(entries, (entry) => {
+        const { type, category } = entry;
+        const isTransfer = type === "TRANSFER";
+        const account = entry.account
+          ? pick(accounts, entry.account, "account")
+          : fallback;
+        const toAccount = entry.to_account
+          ? pick(accounts, entry.to_account, "account")
+          : null;
+
+        if (!account) {
+          throw new McpToolError("Needs an account.");
+        }
+
+        if (isTransfer !== (toAccount !== null)) {
+          throw new McpToolError(
+            isTransfer
+              ? "A transfer needs to_account."
+              : "to_account is only for the type TRANSFER.",
+          );
+        }
+
+        if (toAccount?.id === account.id) {
+          throw new McpToolError("A transfer needs two different accounts.");
+        }
+
+        if (isTransfer && category) {
+          throw new McpToolError("A transfer can't have a category.");
+        }
+
+        return {
+          type,
+          date: entry.date,
+          title: entry.title,
+          amount: toPaise(entry.amount),
+          accountId: account.id,
+          toAccountId: toAccount?.id ?? null,
+          categoryId: category
+            ? pick(
+                categories.filter((option) => option.type === type),
+                category,
+                `${type.toLowerCase()} category`,
+              ).id
+            : null,
+          description: entry.note ?? "",
+          tags: entry.tags ?? [],
+        };
+      });
+      const preview = unwrap(await previewImport(userId, rows));
+      const isSkipped = (row: ImportPreviewRow) =>
+        input.skip_duplicates && row.isDuplicate;
+      const picked = preview.rows.filter((row) => !isSkipped(row));
+      const skipped = preview.rows.flatMap((row, index) =>
+        isSkipped(row)
+          ? [
+              {
+                row: index + 1,
+                date: row.date,
+                title: row.title,
+                amount: toRupees(row.amount),
+              },
+            ]
+          : [],
+      );
+      const result = { skipped_duplicates: skipped.length, skipped };
 
       if (!picked.length) {
-        return { added: 0, skipped_duplicates: skipped };
+        return { added: 0, ...result };
       }
 
       const { id, count } = unwrap(
-        await importEntries(
-          userId,
-          account.id,
-          input.name,
-          picked,
-          input.just_a_record,
-        ),
+        await importEntries(userId, input.name, picked, input.just_a_record),
       );
-      return { import_id: id, added: count, skipped_duplicates: skipped };
+      return { import_id: id, added: count, ...result };
     },
   }),
   defineTool({

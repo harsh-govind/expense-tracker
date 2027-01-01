@@ -1,5 +1,6 @@
 import type { AccountView } from "@/types/account/account.types";
 import type { CategoryView } from "@/types/category/category.types";
+import type { EntryTypeName } from "@/types/entry/entry.types";
 
 export interface CsvColumns {
   date: number | null;
@@ -22,8 +23,13 @@ export interface StatementRow {
   type: "EXPENSE" | "INCOME";
 }
 
-export interface ImportRow extends StatementRow {
+export interface ImportRow extends Omit<StatementRow, "type"> {
+  type: EntryTypeName;
+  accountId: string;
+  toAccountId: string | null;
   categoryId: string | null;
+  description: string;
+  tags: string[];
 }
 
 export interface ImportPreviewRow extends ImportRow {

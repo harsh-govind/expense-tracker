@@ -16,7 +16,7 @@ Track spending, split it with people and see where it goes. Works on the web and
 - **Goals**: save towards an amount by a date and see how much to put aside each month.
 - **Attachments**: photos and PDFs on an entry, each with a type like receipt, warranty or your own.
 - **Notifications**: budget warnings, bills and card due dates, in the app and on your phone.
-- **Import and export**: read a bank or card statement from CSV or PDF, with a password if it has one, and skip what's already there. Download everything, and restore what's missing from a backup.
+- **Import and export**: read a bank or card statement from CSV or PDF, with a password if it has one, and skip what's already there. Download everything, and restore what's missing from a backup. Connected apps can add up to 2,000 rows at once from CSV text, each with its own account, note and tags.
 - **Analytics**: spending by day or month, category, account and tag, and income against spending. Split expenses count only your share.
 - **MCP**: connect Claude or any MCP app and manage everything by asking. You sign in, choose view only or changes, see a log of every call and disconnect at any time.
 - **History**: every addition, edit, deletion and sign-in, by you or a connected app, with a year of activity, a commit graph and line by line diffs. Restore what was deleted or go back to before an edit.
