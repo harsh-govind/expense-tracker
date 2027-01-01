@@ -15,7 +15,7 @@ Track spending, split it with people and see where it goes. Works on the web and
 - **Goals**: save towards an amount by a date and see how much to put aside each month.
 - **Attachments**: photos and PDFs on an entry, each with a type like receipt, warranty or your own.
 - **Notifications**: budget warnings, bills and card due dates, in the app and on your phone.
-- **Import and export**: read a bank or card statement from CSV, skip what's already there, and download everything.
+- **Import and export**: read a bank or card statement from CSV or PDF, with a password if it has one, and skip what's already there. Download everything, and restore what's missing from a backup.
 - **Analytics**: spending by day or month, category, account and tag, and income against spending. Split expenses count only your share.
 - **MCP**: connect Claude or any MCP app and manage everything by asking. You sign in, choose view only or changes, see a log of every call and disconnect at any time.
 - **History**: every addition, edit, deletion and sign-in, by you or a connected app, with a year of activity, a commit graph and line by line diffs. Restore what was deleted or go back to before an edit.
@@ -63,7 +63,7 @@ Installing a PWA needs HTTPS, so put the app behind an address like Tailscale Se
 2. Run `pnpm build && pnpm start`. The service worker is only on in production builds.
 3. Open the address on your phone. On iPhone, use Share, then Add to Home Screen. On Android, use Install in settings.
 
-The app opens offline, but needs a connection to show or save entries.
+Without a connection you can still add entries, as long as you've opened the app once before. They wait on the phone and are added once, the next time the app is open with a connection. Everything else needs a connection.
 
 ## Deploy to Heroku
 

@@ -42,9 +42,9 @@ export function OfflineAdd() {
         </Button>
       </div>
       <Card>
-        <h1 className="text-[15px] font-semibold">
+        <p role="status" className="text-[15px] font-semibold">
           {isOnline ? "You're back online" : "You're offline"}
-        </h1>
+        </p>
         <p className="text-sm text-secondary">
           {saved
             ? "You can still add entries. They're kept on this device and added when you open the app with a connection."
