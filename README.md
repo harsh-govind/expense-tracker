@@ -9,6 +9,7 @@ Track spending, split it with people and see where it goes. Works on the web and
 - **Accounts**: bank accounts, credit cards, debit cards, cash and wallets. A debit card spends from its bank account. Paying a credit card bill is a transfer.
 - **Entries**: expenses, income and transfers with a title, note, category and tags. Each category has an icon from a custom SVG set.
 - **People**: split equally, by percent or by amount, whoever paid. See who owes whom and settle up. People don't need an account.
+- **Budgets**: cap all spending or any mix of categories, tags and accounts. Repeat weekly, monthly, every 3 months or yearly from any date, or run once. Carry over what's left, get warned before you go over, and look back at past periods.
 - **Analytics**: spending by day or month, category, account and tag, and income against spending. Split expenses count only your share.
 
 ## Stack
