@@ -25,6 +25,12 @@ export interface CategoryManagerProps {
   entryCounts: Record<string, number>;
 }
 
+export interface TagFormProps {
+  tag: TagView;
+  tags: TagView[];
+  onDone: () => void;
+}
+
 export interface CategoryFormProps {
   category: CategoryView | null;
   type: CategoryType;

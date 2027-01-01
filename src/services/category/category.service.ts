@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { Prisma } from "@/generated/prisma/client";
 import { DEFAULT_CATEGORIES } from "@/constants/category/category.constants";
 import { prisma } from "@/lib/database/prisma";
 import { isDuplicateError } from "@/lib/database/prisma-errors";
@@ -198,4 +199,88 @@ export function removeCategory(
 
 export function removeTag(userId: string, id: string): Promise<ActionResult> {
   return track(userId, "TAG", id, () => deleteTag(userId, id));
+}
+
+async function renameTemplateTags(userId: string, from: string, to: string) {
+  const rows = await prisma.recurring.findMany({ where: { userId } });
+
+  for (const { id, template } of rows) {
+    const fields = template as Prisma.JsonObject;
+    const tags = (fields.tags ?? []) as string[];
+
+    if (tags.includes(from)) {
+      await prisma.recurring.update({
+        where: { id, userId },
+        data: {
+          template: {
+            ...fields,
+            tags: [...new Set(tags.map((tag) => (tag === from ? to : tag)))],
+          },
+        },
+      });
+    }
+  }
+}
+
+export async function renameTag(
+  userId: string,
+  id: string,
+  name: string,
+): Promise<ActionResult> {
+  const [tag, other] = await Promise.all([
+    prisma.tag.findFirst({
+      where: { id, userId },
+      include: {
+        entries: { select: { id: true } },
+        budgets: { select: { id: true } },
+      },
+    }),
+    prisma.tag.findFirst({ where: { userId, name, id: { not: id } } }),
+  ]);
+
+  if (!tag || !name) {
+    return {
+      ok: false,
+      error: name ? "That tag no longer exists." : "Enter a name.",
+    };
+  }
+
+  if (tag.name === name) {
+    return { ok: true };
+  }
+
+  if (!other) {
+    const result = await track(userId, "TAG", id, async () => {
+      await prisma.tag.update({ where: { id, userId }, data: { name } });
+      return { ok: true as const };
+    });
+    await renameTemplateTags(userId, tag.name, name);
+    return result;
+  }
+
+  await prisma.$transaction([
+    prisma.tag.update({
+      where: { id: other.id, userId },
+      data: {
+        entries: { connect: tag.entries },
+        budgets: { connect: tag.budgets },
+      },
+    }),
+    prisma.tag.delete({ where: { id, userId } }),
+  ]);
+  await renameTemplateTags(userId, tag.name, name);
+  await recordEvent(userId, {
+    action: "UPDATE",
+    area: "TAG",
+    itemId: other.id,
+    title: `#${name}`,
+    changes: [
+      {
+        field: "Merged",
+        before: [`#${tag.name}`, `#${name}`],
+        after: [`#${name}`],
+      },
+    ],
+  });
+  return { ok: true };
 }

@@ -2,11 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 
-import { parseCategoryInput, parseCategoryOrder } from "@/lib/category/category-input";
+import {
+  parseCategoryInput,
+  parseCategoryOrder,
+} from "@/lib/category/category-input";
+import { parseTagName } from "@/lib/entry/entry-input";
 import { requireUser } from "@/services/auth/session.service";
 import {
   removeCategory,
   removeTag,
+  renameTag,
   reorderCategories,
   saveCategory,
 } from "@/services/category/category.service";
@@ -51,6 +56,16 @@ export async function removeCategoryAction(id: string): Promise<ActionResult> {
 export async function removeTagAction(id: string): Promise<ActionResult> {
   const user = await requireUser();
   const result = await removeTag(user.id, String(id));
+  revalidatePath("/", "layout");
+  return result;
+}
+
+export async function renameTagAction(
+  id: string,
+  name: string,
+): Promise<ActionResult> {
+  const user = await requireUser();
+  const result = await renameTag(user.id, String(id), parseTagName(name));
   revalidatePath("/", "layout");
   return result;
 }

@@ -3,26 +3,24 @@
 import { useState } from "react";
 
 import { CategoryForm } from "@/components/category/category-form";
+import { TagForm } from "@/components/category/tag-form";
 import { Icon } from "@/components/icon/icon";
 import { IconTile } from "@/components/icon/icon-tile";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PlainButton } from "@/components/ui/plain-button";
 import { Segmented } from "@/components/ui/segmented";
 import { Sheet } from "@/components/ui/sheet";
 import { APP_ROUTES } from "@/constants/app/app.constants";
 import { useAction } from "@/hooks/ui/use-action";
-import {
-  removeTagAction,
-  reorderCategoriesAction,
-} from "@/lib/category/category-actions";
+import { reorderCategoriesAction } from "@/lib/category/category-actions";
 import { formatEntryCount } from "@/lib/entry/entry-count";
 import type {
   CategoryManagerProps,
   CategoryType,
   CategoryView,
+  TagView,
 } from "@/types/category/category.types";
 
 const MOVE_BUTTON_CLASSES =
@@ -33,9 +31,10 @@ export function CategoryManager({
   tags,
   entryCounts,
 }: CategoryManagerProps) {
-  const { isPending, run, confirmation } = useAction();
+  const { isPending, run } = useAction();
   const [type, setType] = useState<CategoryType>("EXPENSE");
   const [editing, setEditing] = useState<CategoryView | "new" | null>(null);
+  const [tag, setTag] = useState<TagView | null>(null);
   const [order, setOrder] = useState<CategoryView[] | null>(null);
   const visible =
     order ?? categories.filter((category) => category.type === type);
@@ -164,24 +163,13 @@ export function CategoryManager({
         {tags.length ? (
           <ul className="flex flex-wrap gap-2">
             {tags.map((tag) => (
-              <li
-                key={tag.id}
-                className="flex items-center rounded-full border pl-3.5 text-sm"
-              >
-                #{tag.name}
+              <li key={tag.id}>
                 <PlainButton
-                  aria-label={`Delete tag ${tag.name}`}
-                  disabled={isPending}
-                  onClick={() =>
-                    run(
-                      () => removeTagAction(tag.id),
-                      undefined,
-                      `Remove #${tag.name} from every entry?`,
-                    )
-                  }
-                  className="flex size-10 items-center justify-center text-subtle hover:text-foreground"
+                  aria-label={`Edit tag ${tag.name}`}
+                  onClick={() => setTag(tag)}
+                  className="flex min-h-10 items-center rounded-full border px-3.5 text-sm hover:bg-muted"
                 >
-                  <Icon name="close" className="size-4" />
+                  #{tag.name}
                 </PlainButton>
               </li>
             ))}
@@ -206,7 +194,15 @@ export function CategoryManager({
           onDone={() => setEditing(null)}
         />
       </Sheet>
-      <ConfirmDialog {...confirmation} />
+      <Sheet
+        title="Edit tag"
+        isOpen={tag !== null}
+        onClose={() => setTag(null)}
+      >
+        {tag ? (
+          <TagForm tag={tag} tags={tags} onDone={() => setTag(null)} />
+        ) : null}
+      </Sheet>
     </>
   );
 }

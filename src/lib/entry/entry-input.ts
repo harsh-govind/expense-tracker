@@ -39,16 +39,16 @@ export function parseParticipants(value: unknown): SplitParticipant[] {
   }));
 }
 
+export function parseTagName(value: unknown) {
+  return parseText(value, TAG_NAME_LENGTH).replace(/^#+/, "").toLowerCase();
+}
+
 export function parseTags(value: unknown) {
   if (!Array.isArray(value)) {
     return [];
   }
 
-  const names = value
-    .map((tag) =>
-      parseText(tag, TAG_NAME_LENGTH).replace(/^#+/, "").toLowerCase(),
-    )
-    .filter(Boolean);
+  const names = value.map(parseTagName).filter(Boolean);
   return [...new Set(names)].slice(0, ENTRY_LIMITS.tags);
 }
 
