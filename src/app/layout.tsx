@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
+import type { CSSProperties } from "react";
 import { Toaster } from "sonner";
 
 import { ServiceWorker } from "@/components/pwa/service-worker";
@@ -13,6 +14,13 @@ import { ThemeProvider } from "@/contexts/theme/theme-context";
 import type { AppLayoutProps } from "@/types/layout/layout.types";
 
 import "./globals.css";
+
+const TOAST_STYLE = {
+  "--normal-bg": "var(--surface)",
+  "--normal-border": "var(--border)",
+  "--normal-text": "var(--foreground)",
+  "--border-radius": "1rem",
+} as CSSProperties;
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 
@@ -49,7 +57,7 @@ export default function RootLayout({ children }: AppLayoutProps) {
       <body className="min-h-full">
         <ThemeProvider>
           {children}
-          <Toaster position="top-center" />
+          <Toaster position="top-center" style={TOAST_STYLE} />
           <ServiceWorker />
         </ThemeProvider>
       </body>
