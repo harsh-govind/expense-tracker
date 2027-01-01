@@ -8,11 +8,17 @@ Track spending, split it with people and see where it goes. Works on the web and
 
 - **Accounts**: bank accounts, credit cards, debit cards, cash and wallets. A debit card spends from its bank account. Paying a credit card bill is a transfer.
 - **Entries**: expenses, income and transfers with a title, note, category and tags. Each category has an icon from a custom SVG set.
-- **People**: split equally, by percent or by amount, whoever paid. See who owes whom and settle up. People don't need an account.
+- **People**: split equally, by percent or by amount, whoever paid. See who owes whom, settle up and share a balance with a link. People don't need an account.
 - **Budgets**: cap all spending or any mix of categories, tags and accounts. Repeat weekly, monthly, every 3 months or yearly from any date, or run once. Carry over what's left, get warned before you go over, and look back at past periods.
+- **Recurring**: rent, subscriptions and salary add themselves, or remind you. See everything coming up, with card bills.
+- **Cards**: statement day, due date, what's left to pay and what you've spent since.
+- **Goals**: save towards an amount by a date and see how much to put aside each month.
+- **Attachments**: photos and PDFs on an entry, each with a type like receipt, warranty or your own.
+- **Notifications**: budget warnings, bills and card due dates, in the app and on your phone.
+- **Import and export**: read a bank or card statement from CSV, skip what's already there, and download everything.
 - **Analytics**: spending by day or month, category, account and tag, and income against spending. Split expenses count only your share.
 - **MCP**: connect Claude or any MCP app and manage everything by asking. You sign in, choose view only or changes, see a log of every call and disconnect at any time.
-- **History**: every addition, edit, deletion and sign-in, by you or a connected app, with a year of activity, a commit graph and line by line diffs.
+- **History**: every addition, edit, deletion and sign-in, by you or a connected app, with a year of activity, a commit graph and line by line diffs. Restore what was deleted or go back to before an edit.
 
 ## Stack
 
@@ -44,7 +50,9 @@ Open http://localhost:4100.
 | `BETTER_AUTH_URL` | The address you open the app from |
 | `TRUSTED_ORIGINS` | Optional. Other addresses you open it from, comma separated |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Google OAuth client with the redirect URI `<BETTER_AUTH_URL>/api/auth/callback/google`. Without them the Google button is hidden |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Sends password reset emails with Resend. The sender must be on a domain verified in Resend. Without them "Forgot password?" is hidden, except in development, where the link is printed in the terminal |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Sends password reset and email confirmation emails with Resend. New sign-ups then have to confirm their address. The sender must be on a domain verified in Resend. Without them "Forgot password?" is hidden, except in development, where the link is printed in the terminal |
+| `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Optional. Private Cloudflare R2 bucket for attachments. Without them attachments are hidden |
+| `ONESIGNAL_APP_ID`, `ONESIGNAL_API_KEY` | Optional. Sends notifications to phones and browsers with OneSignal. Without them they only show inside the app |
 
 ## On your phone
 
