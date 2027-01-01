@@ -1,0 +1,44 @@
+import "server-only";
+
+import { prismaAdapter } from "@better-auth/prisma-adapter";
+import { betterAuth } from "better-auth";
+
+import { AUTH_MIN_PASSWORD_LENGTH } from "@/constants/auth/auth.constants";
+import { prisma } from "@/lib/database/prisma";
+
+const googleClientId = process.env.GOOGLE_CLIENT_ID;
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+
+const trustedOrigins = (process.env.TRUSTED_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+export const isGoogleAuthEnabled = Boolean(
+  googleClientId && googleClientSecret,
+);
+
+export const auth = betterAuth({
+  baseURL: process.env.BETTER_AUTH_URL,
+  trustedOrigins,
+  database: prismaAdapter(prisma, {
+    provider: "postgresql",
+  }),
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: AUTH_MIN_PASSWORD_LENGTH,
+  },
+  socialProviders:
+    googleClientId && googleClientSecret
+      ? {
+          google: {
+            clientId: googleClientId,
+            clientSecret: googleClientSecret,
+          },
+        }
+      : {},
+  rateLimit: {
+    storage: "database",
+    modelName: "authRateLimit",
+  },
+});
