@@ -48,7 +48,12 @@ const recurringSchema = entrySchema.omit({ date: true }).extend({
 });
 
 async function describe(userId: string, item: RecurringView) {
-  const entry = { ...item.template, id: item.id, date: item.startsOn };
+  const entry = {
+    ...item.template,
+    id: item.id,
+    date: item.startsOn,
+    receipts: [],
+  };
   const { date, ...fields } = describeEntry(
     entry,
     await getEntryFormOptions(userId, entry),
@@ -83,7 +88,7 @@ async function writeRecurring(
   input: z.infer<typeof recurringSchema>,
 ) {
   const entry = item
-    ? { ...item.template, id: item.id, date: item.startsOn }
+    ? { ...item.template, id: item.id, date: item.startsOn, receipts: [] }
     : null;
   const options = await getEntryFormOptions(userId, entry);
   const { value } = unwrap(

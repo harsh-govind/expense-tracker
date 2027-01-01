@@ -17,6 +17,7 @@ import { Icon } from "@/components/icon/icon";
 import { IconTile } from "@/components/icon/icon-tile";
 import { PageHeader } from "@/components/layout/page-header";
 import { RepeatFields } from "@/components/recurring/repeat-fields";
+import { ReceiptInput } from "@/components/receipt/receipt-input";
 import { RecurringActions } from "@/components/recurring/recurring-actions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -101,6 +102,7 @@ export function EntryForm({
     isAutomatic: recurring?.isAutomatic ?? true,
     remindDays: recurring?.remindDays ?? null,
   });
+  const [receipts, setReceipts] = useState(entry?.receipts ?? []);
   const [tags, setTags] = useState(entry?.tags ?? []);
   const [description, setDescription] = useState(entry?.description ?? "");
 
@@ -168,6 +170,7 @@ export function EntryForm({
               }))
             : [],
           tags,
+          receiptIds: receipts.map(({ id }) => id),
         };
 
         if (repeat.period) {
@@ -401,10 +404,14 @@ export function EntryForm({
 
         <Collapsible.Root
           className="rounded-2xl border bg-surface"
-          defaultOpen={Boolean(entry?.tags.length || entry?.description)}
+          defaultOpen={Boolean(
+            entry?.tags.length || entry?.description || entry?.receipts.length,
+          )}
         >
           <Collapsible.Trigger className="group flex min-h-13 w-full items-center justify-between px-4 text-[15px] font-medium">
-            Tags and note
+            {options.canAddReceipts && !isRecurring
+              ? "Receipts, tags and note"
+              : "Tags and note"}
             <Icon
               name="next"
               className="size-4 text-subtle transition-transform group-data-panel-open:rotate-90"
@@ -414,6 +421,9 @@ export function EntryForm({
             keepMounted
             className="grid grid-cols-1 gap-4 px-4 pb-4"
           >
+            {options.canAddReceipts && !isRecurring ? (
+              <ReceiptInput receipts={receipts} onChange={setReceipts} />
+            ) : null}
             <TagInput tags={allTags} value={tags} onChange={setTags} />
             <Field label="Note">
               <Textarea

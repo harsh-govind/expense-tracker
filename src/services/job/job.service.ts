@@ -11,6 +11,8 @@ import { addDays, fromDateKey, toDateKey, todayKey } from "@/lib/date/date";
 import { formatMoney } from "@/lib/money/money";
 import { getCardCycles } from "@/services/account/card.service";
 import { notify } from "@/services/notification/notification.service";
+import { canStoreReceipts } from "@/services/receipt/receipt-storage";
+import { purgeReceipts } from "@/services/receipt/receipt.service";
 import { addDueEntries } from "@/services/recurring/recurring.service";
 import type { RecurringTemplate } from "@/types/recurring/recurring.types";
 
@@ -113,6 +115,12 @@ async function remindCards(today: string) {
 export async function runJobs() {
   const today = todayKey();
   await addDue(today);
+
+  if (canStoreReceipts) {
+    await purgeReceipts(today).catch((error) =>
+      console.error("Job receipts failed", error),
+    );
+  }
 
   if (Number(hourFormat.format(new Date())) >= REMINDER_HOUR) {
     await remindBills(today);

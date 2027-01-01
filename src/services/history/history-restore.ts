@@ -5,6 +5,7 @@ import { prisma } from "@/lib/database/prisma";
 import { isDuplicateError } from "@/lib/database/prisma-errors";
 import { fromDateKey } from "@/lib/date/date";
 import { track } from "@/services/history/history-recorder";
+import { setEntryReceipts } from "@/services/receipt/receipt.service";
 import type { ActionResult } from "@/types/action/action.types";
 import type { HistoryArea } from "@/types/history/history.types";
 
@@ -30,6 +31,7 @@ interface EntryData
     percent: number | null;
   }[];
   tags: string[];
+  receiptIds?: string[];
 }
 
 interface BudgetData
@@ -55,6 +57,15 @@ interface RecurringData
   endsOn: string | null;
   nextOn: string | null;
   isPaused: boolean;
+}
+
+interface GoalData
+  extends Pick<
+    Prisma.GoalUncheckedCreateInput,
+    "name" | "icon" | "tone" | "target"
+  > {
+  targetOn: string | null;
+  deposits: { id: string; amount: number; date: string; note: string }[];
 }
 
 interface PersonData {
@@ -134,7 +145,7 @@ function toTagLinks(userId: string, tags: string[]) {
 }
 
 const restoreEntry: Restorer<EntryData> = async (userId, id, data) => {
-  const { shares, tags, date, categoryId, ...fields } = data;
+  const { shares, tags, date, categoryId, receiptIds = [], ...fields } = data;
   const missing = await findMissing(
     userId,
     toIds([data.accountId, data.toAccountId]),
@@ -169,6 +180,7 @@ const restoreEntry: Restorer<EntryData> = async (userId, id, data) => {
       tags: { set: [], connectOrCreate: toTagLinks(userId, tags) },
     },
   });
+  await setEntryReceipts(userId, id, receiptIds);
   return DONE;
 };
 
@@ -242,6 +254,32 @@ const restoreRecurring: Restorer<RecurringData> = async (userId, id, data) => {
     where: { id, userId },
     create: { ...values, id, userId },
     update: values,
+  });
+  return DONE;
+};
+
+const restoreGoal: Restorer<GoalData> = async (userId, id, data) => {
+  const { targetOn, deposits, ...fields } = data;
+  const values = {
+    ...fields,
+    targetOn: targetOn ? fromDateKey(targetOn) : null,
+  };
+  const rows = deposits.map(({ date, ...deposit }) => ({
+    ...deposit,
+    date: fromDateKey(date),
+  }));
+  await prisma.goal.upsert({
+    where: { id, userId },
+    create: {
+      ...values,
+      id,
+      userId,
+      deposits: { createMany: { data: rows } },
+    },
+    update: {
+      ...values,
+      deposits: { deleteMany: {}, createMany: { data: rows } },
+    },
   });
   return DONE;
 };
@@ -335,6 +373,7 @@ const RESTORERS: Record<Exclude<HistoryArea, "ACCESS">, Restorer<never>> = {
   ENTRY: restoreEntry,
   BUDGET: restoreBudget,
   RECURRING: restoreRecurring,
+  GOAL: restoreGoal,
   PERSON: restorePerson,
   SETTLEMENT: restoreSettlement,
   ACCOUNT: restoreAccount,

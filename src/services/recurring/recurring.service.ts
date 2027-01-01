@@ -179,6 +179,7 @@ async function resolveTitle(userId: string, input: RecurringInput) {
   const reference = await findMissingReference(userId, {
     ...template,
     date: startsOn,
+    receiptIds: null,
     shares: template.participants.map(({ personId, value }) => ({
       personId,
       amount: value,

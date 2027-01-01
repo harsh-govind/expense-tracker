@@ -6,6 +6,7 @@ import {
   ENTRY_TYPES,
   SPLIT_MODES,
 } from "@/constants/entry/entry.constants";
+import { RECEIPT_MAX_COUNT } from "@/constants/receipt/receipt.constants";
 import { parseDateKey } from "@/lib/date/date";
 import { parseAmount, parseId, parseText, toFields } from "@/lib/input/input";
 import { splitAmount } from "@/lib/split/split";
@@ -76,6 +77,12 @@ export function parseEntryInput(input: unknown): ParseResult<EntryInput> {
     splitMode: null,
     shares: [],
     tags: parseTags(fields.tags),
+    receiptIds: Array.isArray(fields.receiptIds)
+      ? fields.receiptIds
+          .slice(0, RECEIPT_MAX_COUNT)
+          .map(parseId)
+          .filter((id) => id !== null)
+      : null,
   };
 
   if (!paidById && !value.accountId) {

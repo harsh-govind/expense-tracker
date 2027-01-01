@@ -56,6 +56,7 @@ import {
   removeSettlement,
   updatePerson,
 } from "@/services/person/person.service";
+import { sharePerson, stopSharing } from "@/services/share/share.service";
 
 const toneSchema = z.enum(TONES);
 
@@ -407,6 +408,27 @@ export const PERSON_TOOLS = [
       const { id } = unwrap(await createSettlement(userId, value));
       const { balance } = await findPerson(userId, person.id);
       return { id, balance: toRupees(balance) };
+    },
+  }),
+  defineTool({
+    name: "share_balance",
+    title: "Share a balance",
+    description:
+      "Create or stop a public link that shows someone what's owed and why. Anyone with the link can open it, so confirm first.",
+    kind: "change",
+    input: z.strictObject({
+      person: referenceSchema,
+      action: z.enum(["CREATE", "STOP"]).default("CREATE"),
+    }),
+    run: async (userId, { person, action }) => {
+      const { id } = await findPerson(userId, person);
+
+      if (action === "STOP") {
+        unwrap(await stopSharing(userId, id));
+        return { url: null };
+      }
+
+      return { url: unwrap(await sharePerson(userId, id)).url };
     },
   }),
   defineTool({

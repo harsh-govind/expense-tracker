@@ -47,6 +47,7 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
         paidBy: name,
         tags: { select: { name: true }, orderBy: { name: "asc" } },
         shares: { include: { person: name }, orderBy: { id: "asc" } },
+        receipts: { select: { id: true, name: true }, orderBy: { id: "asc" } },
       },
     });
 
@@ -80,6 +81,7 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
             ],
             ["Tags", entry.tags.map((tag) => `#${tag.name}`)],
             ["Note", entry.description || null],
+            ["Receipts", entry.receipts.map((receipt) => receipt.name)],
           ],
           data: {
             type: entry.type,
@@ -99,6 +101,7 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
               percent,
             })),
             tags: entry.tags.map((tag) => tag.name),
+            receiptIds: entry.receipts.map((receipt) => receipt.id),
           },
         }
       : null;
@@ -234,6 +237,47 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
         isPaused: recurring.pausedAt !== null,
       },
     };
+  },
+  GOAL: async (userId, id) => {
+    const goal = await prisma.goal.findFirst({
+      where: { id, userId },
+      include: { deposits: { orderBy: [{ date: "asc" }, { id: "asc" }] } },
+    });
+
+    return goal
+      ? {
+          title: goal.name,
+          fields: [
+            ["Name", goal.name],
+            ["Target", showMoney(goal.target)],
+            ["Reach it by", showDate(goal.targetOn)],
+            [
+              "Saved",
+              formatMoney(
+                goal.deposits.reduce(
+                  (total, { amount }) => total + Number(amount),
+                  0,
+                ),
+              ),
+            ],
+            ["Icon", goal.icon],
+            ["Color", goal.tone],
+          ],
+          data: {
+            name: goal.name,
+            icon: goal.icon,
+            tone: goal.tone,
+            target: Number(goal.target),
+            targetOn: goal.targetOn ? toDateKey(goal.targetOn) : null,
+            deposits: goal.deposits.map((deposit) => ({
+              id: deposit.id,
+              amount: Number(deposit.amount),
+              date: toDateKey(deposit.date),
+              note: deposit.note,
+            })),
+          },
+        }
+      : null;
   },
   PERSON: async (userId, id) => {
     const person = await prisma.person.findFirst({ where: { id, userId } });

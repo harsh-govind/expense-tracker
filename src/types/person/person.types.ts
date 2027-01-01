@@ -63,6 +63,7 @@ export interface PersonFormProps {
 export interface PersonDetailProps {
   person: PersonView;
   history: PersonHistoryItem[];
+  shareUrl: string | null;
   accounts: AccountView[];
   today: string;
 }

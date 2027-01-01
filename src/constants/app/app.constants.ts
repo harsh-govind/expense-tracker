@@ -29,6 +29,7 @@ export const APP_ROUTES = {
   people: "/people",
   budgets: "/budgets",
   recurring: "/recurring",
+  goals: "/goals",
   notifications: "/notifications",
   accounts: "/accounts",
   settings: "/settings",

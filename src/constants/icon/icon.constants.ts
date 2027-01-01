@@ -128,6 +128,14 @@ export const INTERFACE_ICONS = {
   down: { line: "M5 9l7 7 7-7" },
   next: { line: "M9 5l7 7-7 7" },
   search: { line: "M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14zM16 16l4 4" },
+  goal: {
+    tint: "M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8z",
+    line: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 1 0 0-17zM12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM12 12h.01",
+  },
+  camera: {
+    tint: "M4 8h3.5L9 5.5h6L16.5 8H20v11H4z",
+    line: "M4 8h3.5L9 5.5h6L16.5 8H20v11H4zM12 10a3 3 0 1 0 0 6 3 3 0 1 0 0-6z",
+  },
   bell: {
     tint: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z",
     line: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4",

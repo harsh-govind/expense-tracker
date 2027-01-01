@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PersonAvatar } from "@/components/person/person-avatar";
 import { PersonForm } from "@/components/person/person-form";
 import { SettleForm } from "@/components/person/settle-form";
+import { SharePerson } from "@/components/share/share-person";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -27,6 +28,7 @@ import type {
 export function PersonDetail({
   person,
   history,
+  shareUrl,
   accounts,
   today,
 }: PersonDetailProps) {
@@ -122,6 +124,12 @@ export function PersonDetail({
           />
         )}
       </Card>
+      <SharePerson
+        personId={person.id}
+        name={person.name}
+        balance={person.balance}
+        url={shareUrl}
+      />
       <HistoryLink itemId={person.id} />
       <Sheet
         title={sheet === "settle" ? "Settle up" : "Edit person"}

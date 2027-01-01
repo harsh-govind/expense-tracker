@@ -33,6 +33,9 @@ model User {
   recurring            Recurring[]
   notifications        Notification[]
   notificationSettings NotificationSettings?
+  receipts             Receipt[]
+  goals                Goal[]
+  shareLinks           ShareLink[]
 
   @@unique([email])
   @@map("user")
@@ -198,6 +201,7 @@ model Person {
   paidEntries Entry[]
   shares      EntryShare[]
   settlements Settlement[]
+  shareLink   ShareLink?
   createdAt   DateTime     @default(now())
 
   @@unique([userId, name])
@@ -225,6 +229,7 @@ model Entry {
   splitMode   SplitMode?
   shares      EntryShare[]
   tags        Tag[]
+  receipts    Receipt[]
   recurringId String?
   recurring   Recurring?    @relation(fields: [recurringId], references: [id], onDelete: SetNull)
   recurringOn DateTime?     @db.Date
@@ -586,4 +591,65 @@ model NotificationSettings {
   cards   Boolean @default(true)
 
   @@map("notification_settings")
+}
+
+model Receipt {
+  id         String    @id @default(uuid(7))
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entryId    String?
+  entry      Entry?    @relation(fields: [entryId], references: [id], onDelete: SetNull)
+  name       String
+  type       String
+  size       Int
+  detachedAt DateTime? @default(now())
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+  @@index([entryId])
+  @@index([detachedAt])
+  @@map("receipt")
+}
+
+model Goal {
+  id        String        @id @default(uuid(7))
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  icon      String
+  tone      String
+  target    BigInt
+  targetOn  DateTime?     @db.Date
+  deposits  GoalDeposit[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([userId])
+  @@map("goal")
+}
+
+model GoalDeposit {
+  id        String   @id @default(uuid(7))
+  goalId    String
+  goal      Goal     @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  amount    BigInt
+  date      DateTime @db.Date
+  note      String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([goalId])
+  @@map("goal_deposit")
+}
+
+model ShareLink {
+  id        String   @id @default(uuid(7))
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  personId  String   @unique
+  person    Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("share_link")
 }

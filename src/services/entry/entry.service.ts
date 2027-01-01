@@ -10,6 +10,8 @@ import { parseIcon, parseTone } from "@/lib/icon/icon-input";
 import { getAccounts } from "@/services/account/account.service";
 import { getCategories, getTags } from "@/services/category/category.service";
 import { track } from "@/services/history/history-recorder";
+import { canStoreReceipts } from "@/services/receipt/receipt-storage";
+import { setEntryReceipts } from "@/services/receipt/receipt.service";
 import { getPeople } from "@/services/person/person.service";
 import type { ActionResult, SaveResult } from "@/types/action/action.types";
 import type { BudgetRange, BudgetView } from "@/types/budget/budget.types";
@@ -131,7 +133,14 @@ export async function getEntryDraft(
 ): Promise<EntryDraft | null> {
   const entry = await prisma.entry.findFirst({
     where: { id, userId },
-    include: { shares: { orderBy: { id: "asc" } }, tags: true },
+    include: {
+      shares: { orderBy: { id: "asc" } },
+      tags: true,
+      receipts: {
+        select: { id: true, name: true, type: true },
+        orderBy: { id: "asc" },
+      },
+    },
   });
 
   if (!entry) {
@@ -155,6 +164,7 @@ export async function getEntryDraft(
       value: percent ?? Number(amount),
     })),
     tags: entry.tags.map(({ name }) => name),
+    receipts: entry.receipts,
   };
 }
 
@@ -188,6 +198,7 @@ export async function getEntryFormOptions(
     tags,
     people,
     defaultAccountId: latest?.accountId ?? usable[0]?.id ?? null,
+    canAddReceipts: canStoreReceipts,
     today: todayKey(),
   };
 }
@@ -249,7 +260,7 @@ async function writeEntry(
     };
   }
 
-  const { shares, tags, date, title, ...fields } = input;
+  const { shares, tags, date, title, receiptIds, ...fields } = input;
   const fallbackTitle =
     input.type === "TRANSFER"
       ? toAccount?.type === "CREDIT_CARD"
@@ -282,6 +293,11 @@ async function writeEntry(
         tags: { connectOrCreate: tagLinks },
       },
     });
+
+    if (receiptIds?.length) {
+      await setEntryReceipts(userId, entry.id, receiptIds);
+    }
+
     return { ok: true, id: entry.id };
   }
 
@@ -299,10 +315,16 @@ async function writeEntry(
       tags: { set: [], connectOrCreate: tagLinks },
     },
   });
+
+  if (receiptIds) {
+    await setEntryReceipts(userId, id, receiptIds);
+  }
+
   return { ok: true, id };
 }
 
 async function deleteEntry(userId: string, id: string): Promise<ActionResult> {
+  await setEntryReceipts(userId, id, []);
   const { count } = await prisma.entry.deleteMany({ where: { id, userId } });
   return count ? { ok: true } : { ok: false, error: MISSING_ENTRY };
 }
