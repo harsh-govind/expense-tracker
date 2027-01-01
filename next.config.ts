@@ -5,9 +5,28 @@ import {
   SERVICE_WORKER_HEADERS,
 } from "./src/constants/app/app.constants";
 
+const appUrl = process.env.BETTER_AUTH_URL
+  ? new URL(process.env.BETTER_AUTH_URL)
+  : null;
+
 const nextConfig: NextConfig = {
   agentRules: false,
   poweredByHeader: false,
+  async redirects() {
+    return appUrl?.protocol === "https:"
+      ? [
+          {
+            source: "/:path*",
+            has: [
+              { type: "header", key: "x-forwarded-proto", value: "http" },
+              { type: "host", value: appUrl.hostname },
+            ],
+            destination: `${appUrl.origin}/:path*`,
+            permanent: true,
+          },
+        ]
+      : [];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
