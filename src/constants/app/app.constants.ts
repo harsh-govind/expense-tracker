@@ -7,6 +7,8 @@ export const APP_DESCRIPTION =
 
 export const APP_TIMEZONE = "Asia/Kolkata";
 
+export const APP_UTC_OFFSET = "+05:30";
+
 export const APP_LOCALE = "en-IN";
 
 export const APP_CURRENCY = "INR";
@@ -29,6 +31,7 @@ export const APP_ROUTES = {
   accounts: "/accounts",
   settings: "/settings",
   connections: "/connections",
+  history: "/history",
   categories: "/categories",
   offline: "/offline",
 } as const;

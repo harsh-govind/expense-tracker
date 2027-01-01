@@ -29,6 +29,7 @@ model User {
   oauthAccessTokens  OauthAccessToken[]
   oauthConsents      OauthConsent[]
   mcpLogs            McpLog[]
+  historyEvents      HistoryEvent[]
 
   @@unique([email])
   @@map("user")
@@ -491,4 +492,31 @@ model McpLog {
 
   @@index([userId, createdAt(sort: Desc)])
   @@map("mcp_log")
+}
+
+enum HistoryAction {
+  CREATE
+  UPDATE
+  DELETE
+  ACCESS
+}
+
+model HistoryEvent {
+  id        String        @id @default(uuid(7))
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action    HistoryAction
+  area      String
+  itemId    String?
+  title     String
+  changes   Json
+  source    String
+  clientId  String?
+  device    String?
+  ipAddress String?
+  createdAt DateTime      @default(now())
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, itemId])
+  @@map("history_event")
 }

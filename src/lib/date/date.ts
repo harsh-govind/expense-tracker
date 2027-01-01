@@ -1,4 +1,8 @@
-import { APP_LOCALE, APP_TIMEZONE } from "@/constants/app/app.constants";
+import {
+  APP_LOCALE,
+  APP_TIMEZONE,
+  APP_UTC_OFFSET,
+} from "@/constants/app/app.constants";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -17,8 +21,26 @@ const momentFormat = new Intl.DateTimeFormat(APP_LOCALE, {
   minute: "2-digit",
 });
 
+const timeFormat = new Intl.DateTimeFormat(APP_LOCALE, {
+  timeZone: APP_TIMEZONE,
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+export function toLocalDateKey(date: Date) {
+  return keyFormat.format(date);
+}
+
 export function todayKey() {
-  return keyFormat.format(new Date());
+  return toLocalDateKey(new Date());
+}
+
+export function startOfLocalDay(key: string) {
+  return new Date(`${key}T00:00:00.000${APP_UTC_OFFSET}`);
+}
+
+export function formatTime(time: string) {
+  return timeFormat.format(new Date(time));
 }
 
 export function toDateKey(date: Date) {
