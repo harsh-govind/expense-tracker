@@ -13,8 +13,15 @@ const nextConfig: NextConfig = {
   agentRules: false,
   poweredByHeader: false,
   async redirects() {
+    const moved = ["connections", "data"].map((page) => ({
+      source: `/${page}`,
+      destination: `/settings/${page}`,
+      permanent: true,
+    }));
+
     return appUrl?.protocol === "https:"
       ? [
+          ...moved,
           {
             source: "/:path*",
             has: [
@@ -37,7 +44,7 @@ const nextConfig: NextConfig = {
                 },
               ]),
         ]
-      : [];
+      : moved;
   },
   async headers() {
     return [
