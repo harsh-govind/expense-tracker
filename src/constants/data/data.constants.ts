@@ -4,6 +4,8 @@ export const IMPORT_MAX_ROWS = 500;
 
 export const IMPORT_MAX_BYTES = 10 * 1024 * 1024;
 
+export const BACKUP_MAX_BYTES = 20 * 1024 * 1024;
+
 export const IMPORT_NAME_LENGTH = 80;
 
 export const CSV_COLUMNS: {

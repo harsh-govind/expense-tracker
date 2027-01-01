@@ -73,3 +73,8 @@ export interface PdfLine {
   startsBlock?: boolean;
   cells: { text: string; x: number }[];
 }
+
+export interface BackupResult {
+  ok: true;
+  added: string[];
+}
