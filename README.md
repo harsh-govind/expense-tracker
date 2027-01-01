@@ -34,6 +34,7 @@ Open http://localhost:4100.
 | Variable | Purpose |
 | --- | --- |
 | `DATABASE_URL` | Postgres connection string |
+| `DATABASE_URL_UNPOOLED` | Optional. Direct Postgres address for migrations. Set it when `DATABASE_URL` is pooled, like on Neon |
 | `BETTER_AUTH_SECRET` | Session secret (`openssl rand -hex 32`) |
 | `BETTER_AUTH_URL` | The address you open the app from |
 | `TRUSTED_ORIGINS` | Optional. Other addresses you open it from, comma separated |
