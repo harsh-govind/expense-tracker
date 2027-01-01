@@ -1,0 +1,68 @@
+# Expense Tracker
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Track spending, split it with people and see where it goes. Works on the web and installs on your phone.
+
+- **Accounts**: bank accounts, credit cards, debit cards, cash and wallets. A debit card spends from its bank account. Paying a credit card bill is a transfer.
+- **Entries**: expenses, income and transfers with a title, note, category, tags and an icon from a custom SVG set.
+- **People**: split equally, by percent or by amount, whoever paid. See who owes whom and settle up. People don't need an account.
+- **Analytics**: spending by day or month, category, account and tag, and income against spending. Split expenses count only your share.
+
+## Stack
+
+- Next.js 16 (App Router, server actions)
+- Prisma 7 with Postgres
+- Better Auth with email, password and Google
+- Tailwind CSS 4
+
+## Getting started
+
+Needs Node 24, pnpm and a local Postgres.
+
+```bash
+pnpm install
+createdb expense_tracker
+cp .env.example .env     # fill in the values below
+pnpm db:deploy           # apply migrations
+pnpm dev
+```
+
+Open http://localhost:4100.
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Postgres connection string |
+| `BETTER_AUTH_SECRET` | Session secret (`openssl rand -hex 32`) |
+| `BETTER_AUTH_URL` | The address you open the app from |
+| `TRUSTED_ORIGINS` | Optional. Other addresses you open it from, comma separated |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Google OAuth client with the redirect URI `<BETTER_AUTH_URL>/api/auth/callback/google`. Without them the Google button is hidden |
+
+## On your phone
+
+Installing a PWA needs HTTPS, so put the app behind an address like Tailscale Serve or a Cloudflare Tunnel that points to port 4100.
+
+1. Set `BETTER_AUTH_URL` to the HTTPS address, and `TRUSTED_ORIGINS` to `http://localhost:4100` to keep using it on your computer.
+2. Run `pnpm build && pnpm start`. The service worker is only on in production builds.
+3. Open the address on your phone. On iPhone, use Share, then Add to Home Screen. On Android, use Install in settings.
+
+The app opens offline, but needs a connection to show or save entries.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Start the dev server |
+| `pnpm build` / `pnpm start` | Production build and server |
+| `pnpm typecheck` | TypeScript check |
+| `pnpm lint` | ESLint |
+| `pnpm test` | Unit tests |
+| `pnpm db:migrate` | Create a migration from schema changes |
+| `pnpm db:deploy` | Apply pending migrations |
+
+## How it fits together
+
+- Money is stored as whole paise, so splits always add up to the total.
+- An entry stores the full `amount` and `myShare`. Account balances use the amount, analytics use the share.
+- A person's balance is what they owe from expenses you paid, minus your share of expenses they paid, adjusted by settlements.
+- The currency and timezone are in `src/constants/app/app.constants.ts`.
