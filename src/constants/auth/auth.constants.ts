@@ -5,6 +5,8 @@ export const AUTH_ROUTES = {
 
 export const AUTH_MIN_PASSWORD_LENGTH = 8;
 
+export const AUTH_MAX_PASSWORD_LENGTH = 128;
+
 export const AUTH_COPY = {
   "sign-in": {
     title: "Welcome back",

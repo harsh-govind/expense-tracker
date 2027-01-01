@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useState, useSyncExternalStore } from "react";
@@ -10,18 +9,15 @@ import { GoogleMark } from "@/components/brand/google-mark";
 import { Icon } from "@/components/icon/icon";
 import { PageHeader } from "@/components/layout/page-header";
 import { InstallCard } from "@/components/pwa/install-card";
+import { PasswordForm } from "@/components/settings/password-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Segmented } from "@/components/ui/segmented";
+import { Sheet } from "@/components/ui/sheet";
 import { APP_ROUTES } from "@/constants/app/app.constants";
 import { AUTH_ROUTES } from "@/constants/auth/auth.constants";
 import { authClient } from "@/lib/auth/auth-client";
 import type { SettingsProps } from "@/types/settings/settings.types";
-
-const LINKS = [
-  { label: "Accounts", href: APP_ROUTES.accounts, icon: "wallet" },
-  { label: "Categories and tags", href: APP_ROUTES.categories, icon: "other" },
-] as const;
 
 const THEMES = [
   { value: "system", label: "Auto" },
@@ -36,6 +32,7 @@ export function SettingsView({
   email,
   googleEnabled,
   googleConnected,
+  hasPassword,
 }: SettingsProps) {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
@@ -44,6 +41,7 @@ export function SettingsView({
     () => true,
     () => false,
   );
+  const [isEditingPassword, setIsEditingPassword] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const selected = THEMES.find(({ value }) => value === theme)?.value;
 
@@ -79,34 +77,32 @@ export function SettingsView({
       <Card>
         <p className="truncate text-[15px] font-medium">{name}</p>
         <p className="truncate text-sm text-secondary">{email}</p>
-        {googleEnabled ? (
-          <div className="mt-3 flex items-center gap-2 border-t pt-3 text-sm">
-            <GoogleMark />
-            <span className="flex-1">
-              {googleConnected ? "Google is connected" : "Google sign-in"}
-            </span>
-            {googleConnected ? null : (
-              <Button variant="secondary" onClick={connectGoogle}>
-                Connect
-              </Button>
-            )}
-          </div>
-        ) : null}
-      </Card>
-      <Card>
-        <ul className="-my-2 divide-y">
-          {LINKS.map(({ label, href, icon }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                className="flex min-h-13 items-center gap-3 text-[15px] font-medium"
-              >
-                <Icon name={icon} />
-                <span className="flex-1">{label}</span>
-                <Icon name="next" className="size-4 text-subtle" />
-              </Link>
+        <ul className="mt-3 -mb-2 divide-y border-t text-sm">
+          {googleEnabled ? (
+            <li className="flex min-h-15 items-center gap-3">
+              <GoogleMark />
+              <span className="flex-1">
+                {googleConnected ? "Google is connected" : "Google sign-in"}
+              </span>
+              {googleConnected ? null : (
+                <Button variant="secondary" onClick={connectGoogle}>
+                  Connect
+                </Button>
+              )}
             </li>
-          ))}
+          ) : null}
+          <li className="flex min-h-15 items-center gap-3">
+            <Icon name="lock" />
+            <span className="flex-1">
+              {hasPassword ? "Password is set" : "No password yet"}
+            </span>
+            <Button
+              variant="secondary"
+              onClick={() => setIsEditingPassword(true)}
+            >
+              {hasPassword ? "Change" : "Set password"}
+            </Button>
+          </li>
         </ul>
       </Card>
       <Card title="Theme">
@@ -121,6 +117,17 @@ export function SettingsView({
       <Button variant="secondary" isPending={isPending} onClick={signOut}>
         Sign out
       </Button>
+      <Sheet
+        title={hasPassword ? "Change password" : "Set a password"}
+        isOpen={isEditingPassword}
+        onClose={() => setIsEditingPassword(false)}
+      >
+        <PasswordForm
+          email={email}
+          hasPassword={hasPassword}
+          onDone={() => setIsEditingPassword(false)}
+        />
+      </Sheet>
     </>
   );
 }

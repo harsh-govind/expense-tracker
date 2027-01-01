@@ -124,6 +124,10 @@ export const INTERFACE_ICONS = {
   down: { line: "M5 9l7 7 7-7" },
   next: { line: "M9 5l7 7-7 7" },
   search: { line: "M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14zM16 16l4 4" },
+  lock: {
+    tint: "M5 11h14v9H5z",
+    line: "M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3M12 15v1.5",
+  },
   calendar: {
     tint: "M4 6h16v4H4z",
     line: "M4 6h16v14H4zM4 10h16M8 3.5V6M16 3.5V6",

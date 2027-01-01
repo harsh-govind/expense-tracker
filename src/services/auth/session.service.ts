@@ -24,9 +24,15 @@ export async function requireUser() {
   return session.user;
 }
 
-export async function isGoogleConnected(userId: string) {
-  const count = await prisma.account.count({
-    where: { userId, providerId: "google" },
+export async function getSignInMethods(userId: string) {
+  const accounts = await prisma.account.findMany({
+    where: { userId },
+    select: { providerId: true },
   });
-  return count > 0;
+  const providers = accounts.map(({ providerId }) => providerId);
+
+  return {
+    google: providers.includes("google"),
+    password: providers.includes("credential"),
+  };
 }

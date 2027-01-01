@@ -3,7 +3,10 @@ import "server-only";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { betterAuth } from "better-auth";
 
-import { AUTH_MIN_PASSWORD_LENGTH } from "@/constants/auth/auth.constants";
+import {
+  AUTH_MAX_PASSWORD_LENGTH,
+  AUTH_MIN_PASSWORD_LENGTH,
+} from "@/constants/auth/auth.constants";
 import { prisma } from "@/lib/database/prisma";
 import { seedUser } from "@/services/category/category.service";
 
@@ -35,6 +38,7 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: AUTH_MIN_PASSWORD_LENGTH,
+    maxPasswordLength: AUTH_MAX_PASSWORD_LENGTH,
   },
   socialProviders:
     googleClientId && googleClientSecret

@@ -3,4 +3,11 @@ export interface SettingsProps {
   email: string;
   googleEnabled: boolean;
   googleConnected: boolean;
+  hasPassword: boolean;
+}
+
+export interface PasswordFormProps {
+  email: string;
+  hasPassword: boolean;
+  onDone: () => void;
 }
