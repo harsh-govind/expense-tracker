@@ -1,0 +1,69 @@
+import { APP_LOCALE, APP_TIMEZONE } from "@/constants/app/app.constants";
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+const keyFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: APP_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+export function todayKey() {
+  return keyFormat.format(new Date());
+}
+
+export function toDateKey(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
+export function fromDateKey(key: string) {
+  return new Date(`${key}T00:00:00.000Z`);
+}
+
+export function parseDateKey(value: unknown) {
+  if (typeof value !== "string" || !DATE_PATTERN.test(value)) {
+    return null;
+  }
+
+  const date = fromDateKey(value);
+  return !Number.isNaN(date.getTime()) && toDateKey(date) === value
+    ? value
+    : null;
+}
+
+export function addDays(key: string, days: number) {
+  const date = fromDateKey(key);
+  date.setUTCDate(date.getUTCDate() + days);
+  return toDateKey(date);
+}
+
+export function addMonths(monthKey: string, months: number) {
+  const date = fromDateKey(`${monthKey}-01`);
+  date.setUTCMonth(date.getUTCMonth() + months);
+  return toDateKey(date).slice(0, 7);
+}
+
+export function formatDate(key: string, options: Intl.DateTimeFormatOptions) {
+  return new Intl.DateTimeFormat(APP_LOCALE, {
+    ...options,
+    timeZone: "UTC",
+  }).format(fromDateKey(key));
+}
+
+export function formatDay(key: string, today: string) {
+  if (key === today) {
+    return "Today";
+  }
+
+  if (key === addDays(today, -1)) {
+    return "Yesterday";
+  }
+
+  return formatDate(key, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: key.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
+  });
+}
