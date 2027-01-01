@@ -19,7 +19,11 @@ import {
   authHistoryHooks,
   recordAuthRequest,
 } from "@/services/auth/auth-history";
-import { sendResetPasswordEmail } from "@/services/email/email.service";
+import {
+  needsVerifiedEmail,
+  sendResetPasswordEmail,
+  sendVerificationEmail,
+} from "@/services/email/email.service";
 import { recordAccess } from "@/services/history/history-recorder";
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
@@ -55,6 +59,7 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: AUTH_MIN_PASSWORD_LENGTH,
     maxPasswordLength: AUTH_MAX_PASSWORD_LENGTH,
+    requireEmailVerification: needsVerifiedEmail,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
       after(() =>
@@ -66,6 +71,17 @@ export const auth = betterAuth({
     },
     onPasswordReset: async ({ user }) => {
       await recordAccess(user.id, "Reset the password with an email link");
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: needsVerifiedEmail,
+    sendOnSignIn: needsVerifiedEmail,
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      after(() => sendVerificationEmail(user.email, url));
+    },
+    afterEmailVerification: async (user) => {
+      await recordAccess(user.id, "Confirmed the email address");
     },
   },
   socialProviders:

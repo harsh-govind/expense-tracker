@@ -31,6 +31,7 @@ export function AuthForm({
   const isConnecting = params.has("client_id");
   const isSignUp = mode === "sign-up";
   const [isPending, setIsPending] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState(initialError);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -48,18 +49,36 @@ export function AuthForm({
             name: String(form.get("name") ?? "").trim(),
             email,
             password,
+            callbackURL: APP_ROUTES.home,
           })
-        : await authClient.signIn.email({ email, password });
+        : await authClient.signIn.email({
+            email,
+            password,
+            callbackURL: APP_ROUTES.home,
+          });
 
       if (result.error) {
-        setError(result.error.message ?? "That didn't work. Please try again.");
         setIsPending(false);
+
+        if (result.error.code === "EMAIL_NOT_VERIFIED") {
+          setSentTo(email);
+          return;
+        }
+
+        setError(result.error.message ?? "That didn't work. Please try again.");
         return;
       }
 
-      if (isConnecting) {
-        const url = result.data && "url" in result.data && result.data.url;
-        window.location.href = typeof url === "string" ? url : APP_ROUTES.home;
+      const url = result.data && "url" in result.data && result.data.url;
+
+      if (isConnecting && typeof url === "string") {
+        window.location.href = url;
+        return;
+      }
+
+      if (isSignUp && !result.data?.token) {
+        setIsPending(false);
+        setSentTo(email);
         return;
       }
 
@@ -87,6 +106,23 @@ export function AuthForm({
     } catch {
       setError("Can't connect. Check your connection and try again.");
     }
+  }
+
+  if (sentTo) {
+    return (
+      <AuthPanel
+        title="Confirm your email"
+        description={`We sent a link to ${sentTo}. Open it to finish. It works for 1 hour. Check spam if you don't see it.`}
+      >
+        <Button
+          variant="secondary"
+          className="mt-7 w-full"
+          onClick={() => setSentTo(null)}
+        >
+          Back
+        </Button>
+      </AuthPanel>
+    );
   }
 
   return (
