@@ -2,7 +2,7 @@ import type { CsvColumns } from "@/types/data/data.types";
 
 export const IMPORT_MAX_ROWS = 500;
 
-export const IMPORT_MAX_BYTES = 2 * 1024 * 1024;
+export const IMPORT_MAX_BYTES = 10 * 1024 * 1024;
 
 export const IMPORT_NAME_LENGTH = 80;
 

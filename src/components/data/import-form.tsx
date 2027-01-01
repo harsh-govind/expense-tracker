@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { Form } from "@base-ui/react/form";
+import { type FormEvent, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ImportReview } from "@/components/data/import-review";
 import { Icon } from "@/components/icon/icon";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
+import { Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -20,6 +21,8 @@ import {
   importEntriesAction,
   previewImportAction,
 } from "@/lib/data/data-actions";
+import { PdfPasswordError, readPdfLines } from "@/lib/data/pdf-reader";
+import { readPdfStatement } from "@/lib/data/pdf-statement";
 import { detectColumns, readStatement } from "@/lib/data/statement";
 import type {
   CsvColumns,
@@ -28,22 +31,67 @@ import type {
   ImportReviewProps,
 } from "@/types/data/data.types";
 
+function isPdf(file: File) {
+  return file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+}
+
 export function ImportForm({ accounts, categories }: ImportFormProps) {
   const input = useRef<HTMLInputElement>(null);
   const { isPending, run } = useAction();
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
   const [fileName, setFileName] = useState("");
+  const [locked, setLocked] = useState<File | null>(null);
+  const [isReading, setIsReading] = useState(false);
   const [table, setTable] = useState<CsvTable | null>(null);
   const [columns, setColumns] = useState<CsvColumns | null>(null);
   const [isRecord, setIsRecord] = useState(false);
   const [rows, setRows] = useState<ImportReviewProps["rows"] | null>(null);
   const account = accounts.find(({ id }) => id === accountId);
+  const isFromPdf = /\.pdf$/i.test(fileName);
   const picked = rows?.filter(({ isPicked }) => isPicked) ?? [];
 
   function reset() {
+    setLocked(null);
     setTable(null);
     setColumns(null);
     setRows(null);
+  }
+
+  async function openPdf(file: File, secret?: string) {
+    setIsReading(true);
+
+    try {
+      const next = readPdfStatement(
+        await readPdfLines(await file.arrayBuffer(), secret),
+      );
+      setLocked(null);
+
+      if (next) {
+        showTable(file, next);
+      } else {
+        toast.error(
+          "Couldn't find transactions in that PDF. If it's a scan, download the statement as CSV instead.",
+        );
+      }
+    } catch (error) {
+      if (error instanceof PdfPasswordError) {
+        setLocked(file);
+
+        if (error.isWrong) {
+          toast.error("That password isn't right.");
+        }
+      } else {
+        toast.error("Couldn't open that PDF. Try downloading it again.");
+      }
+    }
+
+    setIsReading(false);
+  }
+
+  function showTable(file: File, next: CsvTable) {
+    setFileName(file.name);
+    setTable(next);
+    setColumns(detectColumns(next.header));
   }
 
   async function readFile(file: File) {
@@ -54,18 +102,20 @@ export function ImportForm({ accounts, categories }: ImportFormProps) {
       return;
     }
 
-    const next = parseCsv(await file.text());
-
-    if (!next) {
-      toast.error(
-        "Couldn't find a table with dates. Download the statement as CSV and try again.",
-      );
+    if (isPdf(file)) {
+      await openPdf(file);
       return;
     }
 
-    setFileName(file.name);
-    setTable(next);
-    setColumns(detectColumns(next.header));
+    const next = parseCsv(await file.text());
+
+    if (next) {
+      showTable(file, next);
+    } else {
+      toast.error(
+        "Couldn't find a table with dates. Download the statement as PDF or CSV and try again.",
+      );
+    }
   }
 
   function review() {
@@ -130,8 +180,9 @@ export function ImportForm({ accounts, categories }: ImportFormProps) {
   return (
     <div className="grid grid-cols-1 gap-4">
       <p className="text-sm text-secondary">
-        Download a statement from your bank or card as CSV, then pick it here.
-        You check every row before anything is added.
+        Download a statement from your bank or card as PDF or CSV, then pick it
+        here. It&apos;s read on this device, and you check every row before
+        anything is added.
       </p>
       <Field label="Account">
         <Select
@@ -146,7 +197,7 @@ export function ImportForm({ accounts, categories }: ImportFormProps) {
       <input
         ref={input}
         type="file"
-        accept=".csv,text/csv,text/plain"
+        accept=".pdf,.csv,application/pdf,text/csv,text/plain"
         hidden
         aria-label="Statement file"
         onChange={(event) => {
@@ -158,38 +209,71 @@ export function ImportForm({ accounts, categories }: ImportFormProps) {
           }
         }}
       />
-      <Button variant="secondary" onClick={() => input.current?.click()}>
+      <Button
+        variant="secondary"
+        isPending={isReading}
+        onClick={() => input.current?.click()}
+      >
         <Icon name="plus" />
-        {table ? "Pick another file" : "Pick a CSV file"}
+        {table ? "Pick another file" : "Pick a PDF or CSV file"}
       </Button>
+      {locked ? (
+        <Form
+          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+            event.preventDefault();
+            void openPdf(
+              locked,
+              String(new FormData(event.currentTarget).get("password") ?? ""),
+            );
+          }}
+          className="grid gap-3"
+        >
+          <Field
+            label={`Password for ${locked.name}`}
+            hint="Your bank's email says what it is. It's used here once and never saved."
+          >
+            <Input
+              name="password"
+              type="password"
+              autoComplete="off"
+              required
+            />
+          </Field>
+          <Button type="submit" isPending={isReading}>
+            Open
+          </Button>
+        </Form>
+      ) : null}
       {table && columns && !rows ? (
         <>
           <p className="text-sm text-secondary">
-            {table.rows.length} rows in {fileName}. Check that each column is
-            right.
+            {table.rows.length} rows in {fileName}.
+            {isFromPdf ? "" : " Check that each column is right."}
           </p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {CSV_COLUMNS.map(({ key, label }) => (
-              <Field key={key} label={label}>
-                <Select
-                  value={columns[key] === null ? "" : String(columns[key])}
-                  options={[
-                    { value: "", label: "Not in this file" },
-                    ...table.header.map((name, index) => ({
-                      value: String(index),
-                      label: name || `Column ${index + 1}`,
-                    })),
-                  ]}
-                  onChange={(value) =>
-                    setColumns({
-                      ...columns,
-                      [key]: value ? Number(value) : null,
-                    })
-                  }
-                />
-              </Field>
-            ))}
-          </div>
+          {isFromPdf ? null : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {CSV_COLUMNS.map(({ key, label }) => (
+                <Field key={key} label={label}>
+                  <Select
+                    value={columns[key] === null ? "" : String(columns[key])}
+                    options={[
+                      { value: "", label: "Not in this file" },
+                      ...table.header.map((name, index) => ({
+                        value: String(index),
+                        label: name || `Column ${index + 1}`,
+                      })),
+                    ]}
+                    onChange={(value) =>
+                      setColumns({
+                        ...columns,
+                        [key]: value ? Number(value) : null,
+                      })
+                    }
+                  />
+                </Field>
+              ))}
+            </div>
+          )}
           <Button
             isPending={isPending}
             disabled={columns.date === null}
