@@ -18,6 +18,9 @@ export interface AccountView {
   statementDay: number | null;
   dueDay: number | null;
   linkedAccountId: string | null;
+  limitAccountId: string | null;
+  limitLeft: number | null;
+  isLimitShared: boolean;
   balance: number;
   isArchived: boolean;
 }
@@ -32,6 +35,7 @@ export interface AccountInput {
   statementDay: number | null;
   dueDay: number | null;
   linkedAccountId: string | null;
+  limitAccountId: string | null;
 }
 
 export interface AccountManagerProps {
@@ -45,7 +49,7 @@ export interface AccountsViewProps extends AccountManagerProps {
 
 export interface AccountFormProps {
   account: AccountView | null;
-  banks: AccountView[];
+  accounts: AccountView[];
   onDone: () => void;
 }
 

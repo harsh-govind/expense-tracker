@@ -19,6 +19,8 @@ export function parseAccountInput(input: unknown): ParseResult<AccountInput> {
   const type = ACCOUNT_TYPE_NAMES.find((option) => option === fields.type);
   const lastFour = parseText(fields.lastFour, 4);
   const linkedAccountId = parseId(fields.linkedAccountId);
+  const limitAccountId =
+    type === "CREDIT_CARD" ? parseId(fields.limitAccountId) : null;
   const opening = fields.openingBalance;
   const statementDay = parseDay(fields.statementDay);
   const dueDay = parseDay(fields.dueDay);
@@ -58,10 +60,13 @@ export function parseAccountInput(input: unknown): ParseResult<AccountInput> {
       lastFour: lastFour || null,
       openingBalance: type === "DEBIT_CARD" ? 0 : Number(opening),
       creditLimit:
-        type === "CREDIT_CARD" ? parseAmount(fields.creditLimit) : null,
+        type === "CREDIT_CARD" && !limitAccountId
+          ? parseAmount(fields.creditLimit)
+          : null,
       statementDay: type === "CREDIT_CARD" ? statementDay : null,
       dueDay: type === "CREDIT_CARD" ? dueDay : null,
       linkedAccountId: type === "DEBIT_CARD" ? linkedAccountId : null,
+      limitAccountId,
     },
   };
 }

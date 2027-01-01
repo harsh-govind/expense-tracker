@@ -81,6 +81,12 @@ const accountFields = {
     .regex(/^\d{4}$/)
     .optional(),
   credit_limit: amountSchema.optional().describe("Only for credit cards"),
+  shares_limit_with: referenceSchema
+    .nullable()
+    .optional()
+    .describe(
+      "Only for credit cards: another credit card whose limit this one shares, instead of credit_limit. null gives it its own limit.",
+    ),
   statement_day: daySchema
     .optional()
     .describe("Only for credit cards: the day of the month the bill closes"),
@@ -134,6 +140,9 @@ export const ACCOUNT_TOOLS = [
           linkedAccountId: input.bank_account
             ? pick(accounts, input.bank_account, "account").id
             : null,
+          limitAccountId: input.shares_limit_with
+            ? pick(accounts, input.shares_limit_with, "account").id
+            : null,
         }),
       );
       return { id: unwrap(await createAccount(userId, value)).id };
@@ -172,6 +181,11 @@ export const ACCOUNT_TOOLS = [
           linkedAccountId: input.bank_account
             ? pick(accounts, input.bank_account, "account").id
             : account.linkedAccountId,
+          limitAccountId: input.shares_limit_with
+            ? pick(accounts, input.shares_limit_with, "account").id
+            : input.shares_limit_with === null || input.credit_limit
+              ? null
+              : account.limitAccountId,
         }),
       );
       unwrap(await updateAccount(userId, account.id, value));

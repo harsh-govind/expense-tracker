@@ -4,6 +4,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/database/prisma";
 import { isDuplicateError } from "@/lib/database/prisma-errors";
 import { fromDateKey } from "@/lib/date/date";
+import { findLimitProblem } from "@/services/account/shared-limit.service";
 import { track } from "@/services/history/history-recorder";
 import { setEntryAttachments } from "@/services/attachment/attachment.service";
 import type { AttachmentLink } from "@/types/attachment/attachment.types";
@@ -103,6 +104,7 @@ interface AccountData
     | "dueDay"
   > {
   linkedAccountId: string | null;
+  limitAccountId?: string | null;
   isArchived: boolean;
 }
 
@@ -328,6 +330,19 @@ const restoreAccount: Restorer<AccountData> = async (userId, id, data) => {
 
   if (!missing.ok) {
     return missing;
+  }
+
+  const problem = await findLimitProblem(
+    userId,
+    id,
+    data.limitAccountId ?? null,
+  );
+
+  if (problem) {
+    return {
+      ok: false,
+      error: "The card it shared a limit with isn't available any more.",
+    };
   }
 
   const values = { ...fields, archivedAt: isArchived ? new Date() : null };

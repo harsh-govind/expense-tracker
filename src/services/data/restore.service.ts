@@ -205,7 +205,7 @@ export async function restoreBackup(
 
       for (const item of backup.accounts) {
         const id = accounts.own(item.id);
-        const fields = omit(item, "linkedAccountId");
+        const fields = omit(item, "linkedAccountId", "limitAccountId");
 
         if (accounts.added.has(item.id)) {
           await db.moneyAccount.create({ data: { ...fields, id, userId } });
@@ -226,10 +226,13 @@ export async function restoreBackup(
       }
 
       for (const item of added(backup.accounts, accounts)) {
-        if (item.linkedAccountId) {
+        if (item.linkedAccountId || item.limitAccountId) {
           await db.moneyAccount.update({
             where: { id: accounts.own(item.id), userId },
-            data: { linkedAccountId: accounts.get(item.linkedAccountId) },
+            data: {
+              linkedAccountId: accounts.get(item.linkedAccountId),
+              limitAccountId: accounts.get(item.limitAccountId),
+            },
           });
         }
       }

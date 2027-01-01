@@ -3,7 +3,9 @@ import "server-only";
 import { cache } from "react";
 
 import { prisma } from "@/lib/database/prisma";
+import { addLimits } from "@/lib/account/shared-limit";
 import { parseTone } from "@/lib/icon/icon-input";
+import { findLimitProblem } from "@/services/account/shared-limit.service";
 import { track } from "@/services/history/history-recorder";
 import type { AccountInput, AccountView } from "@/types/account/account.types";
 import type { ActionResult, SaveResult } from "@/types/action/action.types";
@@ -71,21 +73,24 @@ export const getAccounts = cache(
       );
     }
 
-    return accounts.map((account) => ({
-      id: account.id,
-      name: account.name,
-      type: account.type,
-      tone: parseTone(account.tone),
-      lastFour: account.lastFour,
-      openingBalance: Number(account.openingBalance),
-      creditLimit:
-        account.creditLimit === null ? null : Number(account.creditLimit),
-      statementDay: account.statementDay,
-      dueDay: account.dueDay,
-      linkedAccountId: account.linkedAccountId,
-      balance: balances.get(owners.get(account.id) ?? account.id) ?? 0,
-      isArchived: account.archivedAt !== null,
-    }));
+    return addLimits(
+      accounts.map((account) => ({
+        id: account.id,
+        name: account.name,
+        type: account.type,
+        tone: parseTone(account.tone),
+        lastFour: account.lastFour,
+        openingBalance: Number(account.openingBalance),
+        creditLimit:
+          account.creditLimit === null ? null : Number(account.creditLimit),
+        statementDay: account.statementDay,
+        dueDay: account.dueDay,
+        linkedAccountId: account.linkedAccountId,
+        limitAccountId: account.limitAccountId,
+        balance: balances.get(owners.get(account.id) ?? account.id) ?? 0,
+        isArchived: account.archivedAt !== null,
+      })),
+    );
   },
 );
 
@@ -108,6 +113,12 @@ async function insertAccount(
     return { ok: false, error: "Pick one of your bank accounts." };
   }
 
+  const problem = await findLimitProblem(userId, null, input.limitAccountId);
+
+  if (problem) {
+    return { ok: false, error: problem };
+  }
+
   const { id } = await prisma.moneyAccount.create({
     data: { ...input, userId },
   });
@@ -125,6 +136,12 @@ async function writeAccount(
     return { ok: false, error: "Pick one of your bank accounts." };
   }
 
+  const problem = await findLimitProblem(userId, id, input.limitAccountId);
+
+  if (problem) {
+    return { ok: false, error: problem };
+  }
+
   const { count } = await prisma.moneyAccount.updateMany({
     where: { id, userId, type },
     data,
@@ -140,12 +157,14 @@ async function deleteAccount(
     where: { id, userId },
     select: {
       debitCards: { where: { archivedAt: null }, select: { id: true } },
+      limitCards: { where: { archivedAt: null }, select: { name: true } },
       _count: {
         select: {
           entries: true,
           incoming: true,
           settlements: true,
           debitCards: true,
+          limitCards: true,
           budgets: true,
         },
       },
@@ -158,6 +177,14 @@ async function deleteAccount(
 
   if (account.debitCards.length) {
     return { ok: false, error: "Remove its debit card first." };
+  }
+
+  if (account.limitCards.length) {
+    const names = account.limitCards.map(({ name }) => name).join(", ");
+    return {
+      ok: false,
+      error: `Its limit is shared with ${names}. Give them their own limit first.`,
+    };
   }
 
   if (Object.values(account._count).some(Boolean)) {
@@ -178,7 +205,7 @@ async function unarchiveAccount(
 ): Promise<ActionResult> {
   const account = await prisma.moneyAccount.findFirst({
     where: { id, userId },
-    select: { linkedAccountId: true },
+    select: { linkedAccountId: true, limitAccountId: true },
   });
 
   if (!account) {
@@ -187,6 +214,13 @@ async function unarchiveAccount(
 
   if (!(await isLinkable(userId, account.linkedAccountId))) {
     return { ok: false, error: "Restore its bank account first." };
+  }
+
+  if (await findLimitProblem(userId, id, account.limitAccountId)) {
+    return {
+      ok: false,
+      error: "Restore the card it shares a limit with first.",
+    };
   }
 
   await prisma.moneyAccount.update({

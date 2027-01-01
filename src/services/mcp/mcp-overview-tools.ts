@@ -56,6 +56,11 @@ export const OVERVIEW_TOOLS = [
           last_four: account.lastFour,
           credit_limit:
             account.creditLimit === null ? null : toRupees(account.creditLimit),
+          limit_left:
+            account.limitLeft === null ? null : toRupees(account.limitLeft),
+          shares_limit_with:
+            accounts.find(({ id }) => id === account.limitAccountId)?.name ??
+            null,
           bank_account:
             accounts.find(({ id }) => id === account.linkedAccountId)?.name ??
             null,

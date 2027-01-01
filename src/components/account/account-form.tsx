@@ -18,16 +18,28 @@ import {
   removeAccountAction,
   saveAccountAction,
 } from "@/lib/account/account-actions";
-import { parseMoney, toMoneyInput } from "@/lib/money/money";
+import { getLimitOwners } from "@/lib/account/shared-limit";
+import { formatMoney, parseMoney, toMoneyInput } from "@/lib/money/money";
 import type {
   AccountFormProps,
   AccountTypeName,
 } from "@/types/account/account.types";
 
-export function AccountForm({ account, banks, onDone }: AccountFormProps) {
+export function AccountForm({ account, accounts, onDone }: AccountFormProps) {
   const { isPending, run } = useAction();
   const [type, setType] = useState<AccountTypeName>(account?.type ?? "BANK");
   const [tone, setTone] = useState(account?.tone ?? "blue");
+  const [limitAccountId, setLimitAccountId] = useState(
+    account?.limitAccountId ?? "",
+  );
+  const banks = accounts.filter(
+    ({ type: kind, isArchived }) => kind === "BANK" && !isArchived,
+  );
+  const limitOwners = getLimitOwners(accounts, account?.id ?? null);
+  const limitOwner = limitOwners.find(({ id }) => id === limitAccountId);
+  const sharingNames = accounts
+    .filter((item) => account && item.limitAccountId === account.id)
+    .map(({ name }) => name);
   const isCredit = type === "CREDIT_CARD";
   const isDebit = type === "DEBIT_CARD";
   const opening = account?.openingBalance ?? 0;
@@ -59,6 +71,7 @@ export function AccountForm({ account, banks, onDone }: AccountFormProps) {
           statementDay: form.get("statementDay"),
           dueDay: form.get("dueDay"),
           linkedAccountId: form.get("linkedAccountId"),
+          limitAccountId,
         }),
       onDone,
     );
@@ -128,8 +141,39 @@ export function AccountForm({ account, banks, onDone }: AccountFormProps) {
           />
         </Field>
       )}
-      {isCredit ? (
-        <Field label="Credit limit (optional)">
+      {isCredit && limitOwners.length ? (
+        <Field
+          label="Limit"
+          hint={
+            limitOwner
+              ? limitOwner.creditLimit
+                ? `Together they can use ${formatMoney(limitOwner.creditLimit)}. Each card keeps its own bill.`
+                : `Add a credit limit to ${limitOwner.name} to see what's left.`
+              : undefined
+          }
+        >
+          <Select
+            value={limitAccountId}
+            options={[
+              { value: "", label: "Its own limit" },
+              ...limitOwners.map(({ id, name }) => ({
+                value: id,
+                label: `Shared with ${name}`,
+              })),
+            ]}
+            onChange={setLimitAccountId}
+          />
+        </Field>
+      ) : null}
+      {isCredit && !limitAccountId ? (
+        <Field
+          label="Credit limit (optional)"
+          hint={
+            sharingNames.length
+              ? `Shared with ${sharingNames.join(", ")}.`
+              : undefined
+          }
+        >
           <Input
             name="creditLimit"
             inputMode="decimal"

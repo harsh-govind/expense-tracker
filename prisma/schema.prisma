@@ -151,6 +151,9 @@ model MoneyAccount {
   linkedAccountId String?
   linkedAccount   MoneyAccount?    @relation("LinkedAccount", fields: [linkedAccountId], references: [id], onDelete: Restrict)
   debitCards      MoneyAccount[]   @relation("LinkedAccount")
+  limitAccountId  String?
+  limitAccount    MoneyAccount?    @relation("SharedLimit", fields: [limitAccountId], references: [id], onDelete: SetNull)
+  limitCards      MoneyAccount[]   @relation("SharedLimit")
   archivedAt      DateTime?
   entries         Entry[]          @relation("EntryAccount")
   incoming        Entry[]          @relation("EntryToAccount")
@@ -161,6 +164,7 @@ model MoneyAccount {
 
   @@index([userId])
   @@index([linkedAccountId])
+  @@index([limitAccountId])
   @@map("money_account")
 }
 

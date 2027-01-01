@@ -10,15 +10,19 @@ export function AccountRow({ account, linkedName }: AccountRowProps) {
   const creditDetail = isCredit
     ? [
         due ? "due" : null,
-        account.creditLimit
-          ? `${formatMoney(account.creditLimit - due)} left`
-          : null,
+        account.limitLeft === null
+          ? null
+          : `${formatMoney(account.limitLeft)} left`,
       ]
         .filter(Boolean)
         .join(" · ")
     : "";
   const detail = [
-    linkedName ? `Uses ${linkedName}` : label,
+    linkedName
+      ? `Uses ${linkedName}`
+      : account.isLimitShared
+        ? "Shared limit"
+        : label,
     account.lastFour ? `•• ${account.lastFour}` : null,
   ]
     .filter(Boolean)

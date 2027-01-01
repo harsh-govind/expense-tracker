@@ -36,6 +36,7 @@ export const backupSchema = z.object({
         statementDay: day,
         dueDay: day,
         linkedAccountId: id.nullable(),
+        limitAccountId: id.nullish(),
         archivedAt: date.nullable(),
       }),
     )

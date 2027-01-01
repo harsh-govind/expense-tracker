@@ -102,7 +102,7 @@ export function AccountManager({ accounts, cycles, today }: AccountsViewProps) {
       >
         <AccountForm
           account={editing === "new" ? null : editing}
-          banks={active.filter((account) => account.type === "BANK")}
+          accounts={accounts}
           onDone={() => setEditing(null)}
         />
       </Sheet>

@@ -342,7 +342,7 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
   ACCOUNT: async (userId, id) => {
     const account = await prisma.moneyAccount.findFirst({
       where: { id, userId },
-      include: { linkedAccount: name },
+      include: { linkedAccount: name, limitAccount: name },
     });
 
     return account
@@ -364,6 +364,7 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
                   ),
             ],
             ["Credit limit", showMoney(account.creditLimit)],
+            ["Shares limit with", account.limitAccount?.name ?? null],
             ["Statement day", account.statementDay?.toString() ?? null],
             ["Due day", account.dueDay?.toString() ?? null],
             ["Last 4 digits", account.lastFour],
@@ -382,6 +383,7 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
             statementDay: account.statementDay,
             dueDay: account.dueDay,
             linkedAccountId: account.linkedAccountId,
+            limitAccountId: account.limitAccountId,
             isArchived: account.archivedAt !== null,
           },
         }
