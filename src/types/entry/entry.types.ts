@@ -34,10 +34,9 @@ export interface EntryInput {
   attachments: AttachmentLink[] | null;
 }
 
-export interface EntryOrigin {
-  recurringId: string;
-  date: string;
-}
+export type EntryOrigin =
+  | { recurringId: string; date: string }
+  | { clientKey: string };
 
 export interface EntryPrefill {
   type: EntryTypeName;
@@ -110,6 +109,8 @@ export interface EntryFormProps {
   prefill?: EntryPrefill;
   recurring?: RecurringView;
   isRecurring?: boolean;
+  userId?: string;
+  onKept?: () => void;
 }
 
 export interface SplitEditorProps {

@@ -5,6 +5,7 @@ import { ACCOUNT_TYPES } from "@/constants/account/account.constants";
 import { ENTRY_PAGE_SIZE } from "@/constants/entry/entry.constants";
 import { getBudgetEntryWhere } from "@/lib/budget/budget-where";
 import { prisma } from "@/lib/database/prisma";
+import { isDuplicateError } from "@/lib/database/prisma-errors";
 import { addMonths, fromDateKey, toDateKey, todayKey } from "@/lib/date/date";
 import { parseIcon, parseTone } from "@/lib/icon/icon-input";
 import { formatMoney } from "@/lib/money/money";
@@ -292,8 +293,12 @@ async function writeEntry(
       data: {
         ...data,
         userId,
-        recurringId: origin?.recurringId,
-        recurringOn: origin ? fromDateKey(origin.date) : undefined,
+        ...(origin && "recurringId" in origin
+          ? {
+              recurringId: origin.recurringId,
+              recurringOn: fromDateKey(origin.date),
+            }
+          : origin),
         shares: { createMany: { data: shares } },
         tags: { connectOrCreate: tagLinks },
       },
@@ -386,4 +391,33 @@ export async function markEntries(
     ],
   });
   return entries.length;
+}
+
+export async function saveEntryOnce(
+  userId: string,
+  clientKey: string,
+  input: EntryInput,
+): Promise<SaveResult> {
+  const findSaved = () =>
+    prisma.entry.findUnique({
+      where: { userId_clientKey: { userId, clientKey } },
+      select: { id: true },
+    });
+  const saved = await findSaved();
+
+  if (saved) {
+    return { ok: true, id: saved.id };
+  }
+
+  try {
+    return await saveEntry(userId, null, input, { clientKey });
+  } catch (error) {
+    const other = isDuplicateError(error) ? await findSaved() : null;
+
+    if (other) {
+      return { ok: true, id: other.id };
+    }
+
+    throw error;
+  }
 }

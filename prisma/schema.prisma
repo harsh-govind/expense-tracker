@@ -237,10 +237,12 @@ model Entry {
   recurringId String?
   recurring   Recurring?    @relation(fields: [recurringId], references: [id], onDelete: SetNull)
   recurringOn DateTime?     @db.Date
+  clientKey   String?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
   @@unique([recurringId, recurringOn])
+  @@unique([userId, clientKey])
   @@index([userId, date(sort: Desc), createdAt(sort: Desc)])
   @@index([accountId])
   @@index([importId])
