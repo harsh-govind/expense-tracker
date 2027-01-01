@@ -18,9 +18,11 @@ import { Sheet } from "@/components/ui/sheet";
 import { APP_ROUTES } from "@/constants/app/app.constants";
 import { AUTH_ROUTES } from "@/constants/auth/auth.constants";
 import { authClient } from "@/lib/auth/auth-client";
+import { forgetPush } from "@/lib/push/push-client";
 import type { SettingsProps } from "@/types/settings/settings.types";
 
 const LINKS = [
+  { label: "Notifications", href: APP_ROUTES.notifications, icon: "bell" },
   { label: "History", href: APP_ROUTES.history, icon: "history" },
   {
     label: "Connect Claude and other apps",
@@ -69,6 +71,7 @@ export function SettingsView({
 
   async function signOut() {
     setIsPending(true);
+    await forgetPush();
     const result = await authClient.signOut();
 
     if (result.error) {

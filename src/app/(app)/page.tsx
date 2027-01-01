@@ -3,6 +3,7 @@ import Link from "next/link";
 import { EntryList } from "@/components/entry/entry-list";
 import { HomeAccounts } from "@/components/home/home-accounts";
 import { HomeBudgets } from "@/components/home/home-budgets";
+import { HomeUpcoming } from "@/components/home/home-upcoming";
 import { Icon } from "@/components/icon/icon";
 import { buttonClassName } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
@@ -16,7 +17,9 @@ import { getSpent } from "@/services/analytics/analytics.service";
 import { requireUser } from "@/services/auth/session.service";
 import { getBudgets } from "@/services/budget/budget.service";
 import { listEntries } from "@/services/entry/entry.service";
+import { countUnread } from "@/services/notification/notification.service";
 import { getPeople } from "@/services/person/person.service";
+import { getUpcoming } from "@/services/recurring/recurring.service";
 
 const RECENT_COUNT = 8;
 
@@ -24,12 +27,14 @@ export default async function HomePage() {
   const user = await requireUser();
   const today = todayKey();
   const month = today.slice(0, 7);
-  const [accounts, people, spent, { entries }, budgets] = await Promise.all([
+  const [accounts, people, spent, { entries }, budgets, upcoming, unread] = await Promise.all([
     getAccounts(user.id),
     getPeople(user.id),
     getSpent(user.id, `${month}-01`, `${addMonths(month, 1)}-01`),
     listEntries(user.id, { ...parseEntryFilters({}), limit: RECENT_COUNT }),
     getBudgets(user.id),
+    getUpcoming(user.id),
+    countUnread(user.id),
   ]);
   const shared = people.reduce((total, { balance }) => total + balance, 0);
 
@@ -39,13 +44,27 @@ export default async function HomePage() {
         <h1 className="truncate text-[22px] font-semibold tracking-tight">
           Hi, {user.name.split(" ")[0]}
         </h1>
+        <span className="-mr-2 flex">
+        <Link
+          href={APP_ROUTES.notifications}
+          aria-label={unread ? `Notifications, ${unread} new` : "Notifications"}
+          className="relative flex size-11 items-center justify-center rounded-full text-secondary hover:bg-muted"
+        >
+          <Icon name="bell" />
+          {unread ? (
+            <span className="absolute top-1.5 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-negative px-1 text-[10px] font-semibold text-surface">
+              {Math.min(unread, 99)}
+            </span>
+          ) : null}
+        </Link>
         <Link
           href={APP_ROUTES.settings}
           aria-label="Settings"
-          className="-mr-2 flex size-11 items-center justify-center rounded-full text-secondary hover:bg-muted md:hidden"
+          className="flex size-11 items-center justify-center rounded-full text-secondary hover:bg-muted md:hidden"
         >
           <Icon name="settings" />
         </Link>
+        </span>
       </header>
 
       <Card>
@@ -76,6 +95,7 @@ export default async function HomePage() {
       </Card>
 
       <HomeBudgets budgets={budgets} />
+      <HomeUpcoming items={upcoming} today={today} />
 
       <Card
         title="Recent"

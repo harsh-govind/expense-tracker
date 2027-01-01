@@ -26,6 +26,7 @@ import type {
 const ITEM_ROUTES = {
   ENTRY: "/entries",
   BUDGET: APP_ROUTES.budgets,
+  RECURRING: APP_ROUTES.recurring,
   PERSON: APP_ROUTES.people,
 } as const;
 
