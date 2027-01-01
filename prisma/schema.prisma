@@ -33,9 +33,10 @@ model User {
   recurring            Recurring[]
   notifications        Notification[]
   notificationSettings NotificationSettings?
-  receipts             Receipt[]
+  attachments          Attachment[]
   goals                Goal[]
   shareLinks           ShareLink[]
+  importBatches        ImportBatch[]
 
   @@unique([email])
   @@map("user")
@@ -229,7 +230,9 @@ model Entry {
   splitMode   SplitMode?
   shares      EntryShare[]
   tags        Tag[]
-  receipts    Receipt[]
+  attachments Attachment[]
+  importId    String?
+  importBatch ImportBatch?  @relation(fields: [importId], references: [id], onDelete: SetNull)
   recurringId String?
   recurring   Recurring?    @relation(fields: [recurringId], references: [id], onDelete: SetNull)
   recurringOn DateTime?     @db.Date
@@ -239,6 +242,7 @@ model Entry {
   @@unique([recurringId, recurringOn])
   @@index([userId, date(sort: Desc), createdAt(sort: Desc)])
   @@index([accountId])
+  @@index([importId])
   @@index([toAccountId])
   @@index([categoryId])
   @@index([paidById])
@@ -593,13 +597,14 @@ model NotificationSettings {
   @@map("notification_settings")
 }
 
-model Receipt {
+model Attachment {
   id         String    @id @default(uuid(7))
   userId     String
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   entryId    String?
   entry      Entry?    @relation(fields: [entryId], references: [id], onDelete: SetNull)
   name       String
+  kind       String    @default("Receipt")
   type       String
   size       Int
   detachedAt DateTime? @default(now())
@@ -608,7 +613,7 @@ model Receipt {
   @@index([userId])
   @@index([entryId])
   @@index([detachedAt])
-  @@map("receipt")
+  @@map("attachment")
 }
 
 model Goal {
@@ -652,4 +657,16 @@ model ShareLink {
 
   @@index([userId])
   @@map("share_link")
+}
+
+model ImportBatch {
+  id        String   @id @default(uuid(7))
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  entries   Entry[]
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("import_batch")
 }

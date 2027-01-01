@@ -3,7 +3,10 @@ import type { ActionResult } from "@/types/action/action.types";
 import type { CategoryView, TagView } from "@/types/category/category.types";
 import type { IconName } from "@/types/icon/icon.types";
 import type { ToneName } from "@/types/icon/tone.types";
-import type { ReceiptView } from "@/types/receipt/receipt.types";
+import type {
+  AttachmentLink,
+  AttachmentView,
+} from "@/types/attachment/attachment.types";
 import type { RecurringView } from "@/types/recurring/recurring.types";
 import type { PersonView } from "@/types/person/person.types";
 import type {
@@ -27,7 +30,7 @@ export interface EntryInput {
   splitMode: SplitModeName | null;
   shares: SplitShare[];
   tags: string[];
-  receiptIds: string[] | null;
+  attachments: AttachmentLink[] | null;
 }
 
 export interface EntryOrigin {
@@ -72,7 +75,7 @@ export interface EntryDraft {
   splitMode: SplitModeName | null;
   participants: SplitParticipant[];
   tags: string[];
-  receipts: ReceiptView[];
+  attachments: AttachmentView[];
 }
 
 export interface EntryFilters {
@@ -93,7 +96,7 @@ export interface EntryFormOptions {
   tags: TagView[];
   people: PersonView[];
   defaultAccountId: string | null;
-  canAddReceipts: boolean;
+  canAddAttachments: boolean;
   today: string;
 }
 

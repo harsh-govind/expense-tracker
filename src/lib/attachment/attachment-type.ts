@@ -9,7 +9,7 @@ const SIGNATURES = [
   { type: "application/pdf", offset: 0, bytes: [0x25, 0x50, 0x44, 0x46, 0x2d] },
 ];
 
-export function detectReceiptType(data: Uint8Array) {
+export function detectAttachmentType(data: Uint8Array) {
   return (
     SIGNATURES.find(({ offset, bytes }) =>
       bytes.every((byte, index) => data[offset + index] === byte),

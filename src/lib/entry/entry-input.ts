@@ -6,7 +6,10 @@ import {
   ENTRY_TYPES,
   SPLIT_MODES,
 } from "@/constants/entry/entry.constants";
-import { RECEIPT_MAX_COUNT } from "@/constants/receipt/receipt.constants";
+import {
+  ATTACHMENT_KIND_LENGTH,
+  ATTACHMENT_MAX_COUNT,
+} from "@/constants/attachment/attachment.constants";
 import { parseDateKey } from "@/lib/date/date";
 import { parseAmount, parseId, parseText, toFields } from "@/lib/input/input";
 import { splitAmount } from "@/lib/split/split";
@@ -49,6 +52,18 @@ export function parseTags(value: unknown) {
   return [...new Set(names)].slice(0, ENTRY_LIMITS.tags);
 }
 
+function parseAttachments(value: unknown) {
+  return Array.isArray(value)
+    ? value.slice(0, ATTACHMENT_MAX_COUNT).flatMap((item) => {
+        const fields = toFields(item);
+        const id = parseId(fields.id);
+        const kind =
+          parseText(fields.kind, ATTACHMENT_KIND_LENGTH) || "Attachment";
+        return id ? { id, kind } : [];
+      })
+    : null;
+}
+
 export function parseEntryInput(input: unknown): ParseResult<EntryInput> {
   const fields = toFields(input);
   const type = ENTRY_TYPES.find(({ value }) => value === fields.type)?.value;
@@ -77,12 +92,7 @@ export function parseEntryInput(input: unknown): ParseResult<EntryInput> {
     splitMode: null,
     shares: [],
     tags: parseTags(fields.tags),
-    receiptIds: Array.isArray(fields.receiptIds)
-      ? fields.receiptIds
-          .slice(0, RECEIPT_MAX_COUNT)
-          .map(parseId)
-          .filter((id) => id !== null)
-      : null,
+    attachments: parseAttachments(fields.attachments),
   };
 
   if (!paidById && !value.accountId) {

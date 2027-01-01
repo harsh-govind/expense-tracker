@@ -2,7 +2,7 @@ import "server-only";
 
 import { AwsClient } from "aws4fetch";
 
-import { RECEIPT_STORAGE } from "@/constants/receipt/receipt.constants";
+import { ATTACHMENT_STORAGE } from "@/constants/attachment/attachment.constants";
 
 const { R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY } =
   process.env;
@@ -12,12 +12,12 @@ const client =
     ? new AwsClient({
         accessKeyId: R2_ACCESS_KEY_ID,
         secretAccessKey: R2_SECRET_ACCESS_KEY,
-        region: RECEIPT_STORAGE.region,
-        service: RECEIPT_STORAGE.service,
+        region: ATTACHMENT_STORAGE.region,
+        service: ATTACHMENT_STORAGE.service,
       })
     : null;
 
-export const canStoreReceipts = client !== null;
+export const canStoreAttachments = client !== null;
 
 async function send(
   method: "GET" | "PUT" | "DELETE",
@@ -26,13 +26,13 @@ async function send(
   body?: Uint8Array<ArrayBuffer>,
 ) {
   if (!client) {
-    throw new Error("Receipt storage isn't set up.");
+    throw new Error("Attachment storage isn't set up.");
   }
 
-  const url = `${R2_ENDPOINT?.replace(/\/+$/, "")}/${R2_BUCKET}/${RECEIPT_STORAGE.prefix}/${userId}/${id}`;
+  const url = `${R2_ENDPOINT?.replace(/\/+$/, "")}/${R2_BUCKET}/${ATTACHMENT_STORAGE.prefix}/${userId}/${id}`;
   let status: number | string = "no response";
 
-  for (let attempt = 0; attempt < RECEIPT_STORAGE.attempts; attempt += 1) {
+  for (let attempt = 0; attempt < ATTACHMENT_STORAGE.attempts; attempt += 1) {
     const { headers } = await client.sign(url, {
       method,
       headers: body
@@ -45,7 +45,7 @@ async function send(
       body,
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(RECEIPT_STORAGE.timeoutMs),
+      signal: AbortSignal.timeout(ATTACHMENT_STORAGE.timeoutMs),
     }).catch(() => null);
 
     if (response?.ok) {
@@ -59,10 +59,10 @@ async function send(
     }
   }
 
-  throw new Error(`Receipt storage ${method} failed with ${status}`);
+  throw new Error(`Attachment storage ${method} failed with ${status}`);
 }
 
-export function putReceiptFile(
+export function putAttachmentFile(
   userId: string,
   id: string,
   body: Uint8Array<ArrayBuffer>,
@@ -70,10 +70,10 @@ export function putReceiptFile(
   return send("PUT", userId, id, body);
 }
 
-export function getReceiptFile(userId: string, id: string) {
+export function getAttachmentFile(userId: string, id: string) {
   return send("GET", userId, id);
 }
 
-export function deleteReceiptFile(userId: string, id: string) {
+export function deleteAttachmentFile(userId: string, id: string) {
   return send("DELETE", userId, id);
 }

@@ -47,7 +47,7 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
         paidBy: name,
         tags: { select: { name: true }, orderBy: { name: "asc" } },
         shares: { include: { person: name }, orderBy: { id: "asc" } },
-        receipts: { select: { id: true, name: true }, orderBy: { id: "asc" } },
+        attachments: { select: { id: true, name: true, kind: true }, orderBy: { id: "asc" } },
       },
     });
 
@@ -81,7 +81,9 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
             ],
             ["Tags", entry.tags.map((tag) => `#${tag.name}`)],
             ["Note", entry.description || null],
-            ["Receipts", entry.receipts.map((receipt) => receipt.name)],
+            ["Attachments", entry.attachments.map(
+                (attachment) => `${attachment.kind}: ${attachment.name}`,
+              )],
           ],
           data: {
             type: entry.type,
@@ -101,7 +103,10 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
               percent,
             })),
             tags: entry.tags.map((tag) => tag.name),
-            receiptIds: entry.receipts.map((receipt) => receipt.id),
+            attachments: entry.attachments.map(({ id: attachmentId, kind }) => ({
+              id: attachmentId,
+              kind,
+            })),
           },
         }
       : null;

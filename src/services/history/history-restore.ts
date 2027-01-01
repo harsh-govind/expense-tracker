@@ -5,7 +5,8 @@ import { prisma } from "@/lib/database/prisma";
 import { isDuplicateError } from "@/lib/database/prisma-errors";
 import { fromDateKey } from "@/lib/date/date";
 import { track } from "@/services/history/history-recorder";
-import { setEntryReceipts } from "@/services/receipt/receipt.service";
+import { setEntryAttachments } from "@/services/attachment/attachment.service";
+import type { AttachmentLink } from "@/types/attachment/attachment.types";
 import type { ActionResult } from "@/types/action/action.types";
 import type { HistoryArea } from "@/types/history/history.types";
 
@@ -31,7 +32,7 @@ interface EntryData
     percent: number | null;
   }[];
   tags: string[];
-  receiptIds?: string[];
+  attachments?: AttachmentLink[];
 }
 
 interface BudgetData
@@ -145,7 +146,7 @@ function toTagLinks(userId: string, tags: string[]) {
 }
 
 const restoreEntry: Restorer<EntryData> = async (userId, id, data) => {
-  const { shares, tags, date, categoryId, receiptIds = [], ...fields } = data;
+  const { shares, tags, date, categoryId, attachments = [], ...fields } = data;
   const missing = await findMissing(
     userId,
     toIds([data.accountId, data.toAccountId]),
@@ -180,7 +181,7 @@ const restoreEntry: Restorer<EntryData> = async (userId, id, data) => {
       tags: { set: [], connectOrCreate: toTagLinks(userId, tags) },
     },
   });
-  await setEntryReceipts(userId, id, receiptIds);
+  await setEntryAttachments(userId, id, attachments);
   return DONE;
 };
 

@@ -11,8 +11,8 @@ import { addDays, fromDateKey, toDateKey, todayKey } from "@/lib/date/date";
 import { formatMoney } from "@/lib/money/money";
 import { getCardCycles } from "@/services/account/card.service";
 import { notify } from "@/services/notification/notification.service";
-import { canStoreReceipts } from "@/services/receipt/receipt-storage";
-import { purgeReceipts } from "@/services/receipt/receipt.service";
+import { canStoreAttachments } from "@/services/attachment/attachment-storage";
+import { purgeAttachments } from "@/services/attachment/attachment.service";
 import { addDueEntries } from "@/services/recurring/recurring.service";
 import type { RecurringTemplate } from "@/types/recurring/recurring.types";
 
@@ -116,9 +116,9 @@ export async function runJobs() {
   const today = todayKey();
   await addDue(today);
 
-  if (canStoreReceipts) {
-    await purgeReceipts(today).catch((error) =>
-      console.error("Job receipts failed", error),
+  if (canStoreAttachments) {
+    await purgeAttachments(today).catch((error) =>
+      console.error("Job attachments failed", error),
     );
   }
 

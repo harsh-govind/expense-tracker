@@ -97,7 +97,7 @@ export function describeEntry(entry: EntryDraft, options: EntryFormOptions) {
     to_account: nameOf(options.accounts, entry.toAccountId),
     category: nameOf(options.categories, entry.categoryId),
     tags: entry.tags,
-    receipts: entry.receipts.map(({ name }) => name),
+    attachments: entry.attachments.map(({ name, kind }) => ({ name, type: kind })),
     split: entry.splitMode
       ? {
           mode: entry.splitMode,

@@ -10,8 +10,8 @@ import { parseIcon, parseTone } from "@/lib/icon/icon-input";
 import { getAccounts } from "@/services/account/account.service";
 import { getCategories, getTags } from "@/services/category/category.service";
 import { track } from "@/services/history/history-recorder";
-import { canStoreReceipts } from "@/services/receipt/receipt-storage";
-import { setEntryReceipts } from "@/services/receipt/receipt.service";
+import { canStoreAttachments } from "@/services/attachment/attachment-storage";
+import { setEntryAttachments } from "@/services/attachment/attachment.service";
 import { getPeople } from "@/services/person/person.service";
 import type { ActionResult, SaveResult } from "@/types/action/action.types";
 import type { BudgetRange, BudgetView } from "@/types/budget/budget.types";
@@ -136,8 +136,8 @@ export async function getEntryDraft(
     include: {
       shares: { orderBy: { id: "asc" } },
       tags: true,
-      receipts: {
-        select: { id: true, name: true, type: true },
+      attachments: {
+        select: { id: true, name: true, type: true, kind: true },
         orderBy: { id: "asc" },
       },
     },
@@ -164,7 +164,7 @@ export async function getEntryDraft(
       value: percent ?? Number(amount),
     })),
     tags: entry.tags.map(({ name }) => name),
-    receipts: entry.receipts,
+    attachments: entry.attachments,
   };
 }
 
@@ -198,7 +198,7 @@ export async function getEntryFormOptions(
     tags,
     people,
     defaultAccountId: latest?.accountId ?? usable[0]?.id ?? null,
-    canAddReceipts: canStoreReceipts,
+    canAddAttachments: canStoreAttachments,
     today: todayKey(),
   };
 }
@@ -217,7 +217,7 @@ export async function findMissingReference(userId: string, input: EntryInput) {
   const [accounts, people, category] = await Promise.all([
     prisma.moneyAccount.findMany({
       where: { userId, id: { in: accountIds } },
-      select: { id: true, name: true, type: true },
+      select: { id: true, name: true, type: true, kind: true },
     }),
     prisma.person.count({ where: { userId, id: { in: personIds } } }),
     input.categoryId
@@ -260,7 +260,7 @@ async function writeEntry(
     };
   }
 
-  const { shares, tags, date, title, receiptIds, ...fields } = input;
+  const { shares, tags, date, title, attachments, ...fields } = input;
   const fallbackTitle =
     input.type === "TRANSFER"
       ? toAccount?.type === "CREDIT_CARD"
@@ -294,8 +294,8 @@ async function writeEntry(
       },
     });
 
-    if (receiptIds?.length) {
-      await setEntryReceipts(userId, entry.id, receiptIds);
+    if (attachments?.length) {
+      await setEntryAttachments(userId, entry.id, attachments);
     }
 
     return { ok: true, id: entry.id };
@@ -316,15 +316,15 @@ async function writeEntry(
     },
   });
 
-  if (receiptIds) {
-    await setEntryReceipts(userId, id, receiptIds);
+  if (attachments) {
+    await setEntryAttachments(userId, id, attachments);
   }
 
   return { ok: true, id };
 }
 
 async function deleteEntry(userId: string, id: string): Promise<ActionResult> {
-  await setEntryReceipts(userId, id, []);
+  await setEntryAttachments(userId, id, []);
   const { count } = await prisma.entry.deleteMany({ where: { id, userId } });
   return count ? { ok: true } : { ok: false, error: MISSING_ENTRY };
 }

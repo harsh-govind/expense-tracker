@@ -1,8 +1,8 @@
-import { RECEIPT_IMAGE_SIZE } from "@/constants/receipt/receipt.constants";
+import { ATTACHMENT_IMAGE_SIZE } from "@/constants/attachment/attachment.constants";
 
 const QUALITY = 0.85;
 
-export async function prepareReceipt(file: File) {
+export async function prepareAttachment(file: File) {
   if (file.type === "application/pdf") {
     return file;
   }
@@ -12,7 +12,7 @@ export async function prepareReceipt(file: File) {
   });
   const scale = Math.min(
     1,
-    RECEIPT_IMAGE_SIZE / Math.max(image.width, image.height),
+    ATTACHMENT_IMAGE_SIZE / Math.max(image.width, image.height),
   );
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(image.width * scale);
