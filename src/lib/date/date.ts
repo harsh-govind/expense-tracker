@@ -21,6 +21,17 @@ export function fromDateKey(key: string) {
   return new Date(`${key}T00:00:00.000Z`);
 }
 
+export function toCalendarDate(key: string) {
+  const [year, month, day] = key.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+export function fromCalendarDate(date: Date) {
+  return toDateKey(
+    new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())),
+  );
+}
+
 export function parseDateKey(value: unknown) {
   if (typeof value !== "string" || !DATE_PATTERN.test(value)) {
     return null;

@@ -13,9 +13,11 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/segmented";
 import { Select } from "@/components/ui/select";
+import { Toggle } from "@/components/ui/toggle";
 import { ACCOUNT_TYPES } from "@/constants/account/account.constants";
 import { APP_CURRENCY_SYMBOL, APP_ROUTES } from "@/constants/app/app.constants";
 import {
@@ -259,12 +261,7 @@ export function EntryForm({ entry, options }: EntryFormProps) {
         ) : null}
         <div className="grid gap-1.5">
           <Field label="Date">
-            <Input
-              type="date"
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-              required
-            />
+            <DatePicker value={date} onChange={setDate} />
           </Field>
           <div className="flex gap-2">
             <Chip isSelected={date === today} onClick={() => setDate(today)}>
@@ -287,13 +284,7 @@ export function EntryForm({ entry, options }: EntryFormProps) {
             <span className="flex-1 text-[15px] font-medium">
               Split with people
             </span>
-            <input
-              type="checkbox"
-              role="switch"
-              checked={isSplit}
-              onChange={(event) => setIsSplit(event.target.checked)}
-              className="size-5 accent-primary"
-            />
+            <Toggle isOn={isSplit} onChange={setIsSplit} />
           </label>
           {isSplit ? (
             <div className="mt-4">

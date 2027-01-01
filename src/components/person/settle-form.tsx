@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Field, Input } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/segmented";
 import { Select } from "@/components/ui/select";
@@ -26,6 +27,7 @@ export function SettleForm({
   const [direction, setDirection] = useState<SettlementDirectionName>(
     person.balance < 0 ? "PAID" : "RECEIVED",
   );
+  const [date, setDate] = useState(today);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,7 +45,7 @@ export function SettleForm({
           personId: person.id,
           direction,
           amount,
-          date: form.get("date"),
+          date,
           accountId: form.get("accountId"),
           note: form.get("note"),
         }),
@@ -83,7 +85,7 @@ export function SettleForm({
         />
       </Field>
       <Field label="Date">
-        <Input name="date" type="date" defaultValue={today} required />
+        <DatePicker value={date} onChange={setDate} />
       </Field>
       <Field label="Note (optional)">
         <Input name="note" maxLength={SETTLEMENT_NOTE_LENGTH} />

@@ -122,6 +122,10 @@ export const INTERFACE_ICONS = {
   back: { line: "M15 5l-7 7 7 7" },
   next: { line: "M9 5l7 7-7 7" },
   search: { line: "M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14zM16 16l4 4" },
+  calendar: {
+    tint: "M4 6h16v4H4z",
+    line: "M4 6h16v14H4zM4 10h16M8 3.5V6M16 3.5V6",
+  },
   check: { line: "M5 12.5l4.5 4.5L19 7.5" },
   trash: {
     line: "M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5",
