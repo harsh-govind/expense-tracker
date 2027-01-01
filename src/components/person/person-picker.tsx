@@ -77,7 +77,11 @@ export function PersonPicker({ people, selected, onChange }: PersonPickerProps) 
       value={selected}
       inputValue={query}
       onInputValueChange={setQuery}
-      onValueChange={(next) => {
+      onValueChange={(next, { reason }) => {
+        if (reason === "escape-key") {
+          return;
+        }
+
         if (next.includes(NEW_PERSON)) {
           addPerson();
           return;
