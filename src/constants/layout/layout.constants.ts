@@ -20,3 +20,9 @@ export const MORE_ITEMS: NavItem[] = [
 ];
 
 export const SIDEBAR_ITEMS: NavItem[] = [...TAB_ITEMS, ...MORE_ITEMS];
+
+export const PULL_TRIGGER = 64;
+
+export const PULL_LIMIT = 88;
+
+export const REFRESH_AFTER_MS = 60_000;

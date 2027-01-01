@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -11,6 +11,7 @@ import { APP_ROUTES } from "@/constants/app/app.constants";
 import { OPTIONS_MAX_AGE_MS } from "@/constants/offline/offline.constants";
 import { useOnline } from "@/hooks/offline/use-online";
 import { useWaitingEntries } from "@/hooks/offline/use-waiting-entries";
+import { isFormPage } from "@/lib/layout/form-page";
 import { dropEntry, saveOfflineOptions } from "@/lib/offline/offline-store";
 import { syncEntries } from "@/lib/offline/offline-sync";
 import type {
@@ -42,6 +43,7 @@ async function refreshOptions(userId: string) {
 
 export function OfflineSync({ userId }: OfflineSyncProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const isOnline = useOnline();
   const entries = useWaitingEntries(userId);
   const loadedAt = useRef(0);
@@ -79,7 +81,7 @@ export function OfflineSync({ userId }: OfflineSyncProps) {
     };
   }, [router, userId]);
 
-  if (isOnline && !entries.length) {
+  if (isFormPage(pathname) || (isOnline && !entries.length)) {
     return null;
   }
 

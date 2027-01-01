@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
@@ -52,7 +51,6 @@ export function SettingsView({
   googleConnected,
   hasPassword,
 }: SettingsProps) {
-  const router = useRouter();
   const { theme, setTheme } = useTheme();
   const isClient = useSyncExternalStore(
     subscribe,
@@ -87,8 +85,7 @@ export function SettingsView({
       return;
     }
 
-    router.replace(AUTH_ROUTES.signIn);
-    router.refresh();
+    window.location.replace(AUTH_ROUTES.signIn);
   }
 
   return (

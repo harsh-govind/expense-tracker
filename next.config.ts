@@ -12,6 +12,9 @@ const appUrl = process.env.BETTER_AUTH_URL
 const nextConfig: NextConfig = {
   agentRules: false,
   poweredByHeader: false,
+  experimental: {
+    staleTimes: { dynamic: 60, static: 180 },
+  },
   async redirects() {
     const moved = ["connections", "data"].map((page) => ({
       source: `/${page}`,

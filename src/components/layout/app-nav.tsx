@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState, type MouseEvent } from "react";
 
 import { Logo } from "@/components/brand/logo";
 import { Icon } from "@/components/icon/icon";
@@ -13,16 +14,36 @@ import {
   SIDEBAR_ITEMS,
   TAB_ITEMS,
 } from "@/constants/layout/layout.constants";
+import { isFormPage } from "@/lib/layout/form-page";
 import { joinClassNames } from "@/lib/styles/class-names";
-import type { NavItem } from "@/types/layout/layout.types";
+import type { NavItem, PressedTab } from "@/types/layout/layout.types";
 
 export function AppNav() {
   const pathname = usePathname();
+  const [pressed, setPressed] = useState<PressedTab | null>(null);
+  const shownPath = pressed?.href ?? pathname;
+
+  if (pressed && pressed.from !== pathname) {
+    setPressed(null);
+  }
 
   function isActive(href: string) {
     return href === APP_ROUTES.home
-      ? pathname === href
-      : pathname.startsWith(href);
+      ? shownPath === href
+      : shownPath.startsWith(href);
+  }
+
+  function handleTab(event: MouseEvent, href: string) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) {
+      return;
+    }
+
+    if (href === pathname) {
+      event.preventDefault();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    setPressed({ href, from: pathname });
   }
 
   function renderTab({ label, href, icon }: NavItem) {
@@ -30,6 +51,8 @@ export function AppNav() {
       <Link
         key={href}
         href={href}
+        prefetch
+        onClick={(event) => handleTab(event, href)}
         aria-current={isActive(href) ? "page" : undefined}
         className={joinClassNames(
           "flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium",
@@ -72,14 +95,15 @@ export function AppNav() {
         </nav>
       </aside>
 
-      {pathname === APP_ROUTES.add || pathname.startsWith("/entries/") ? null : (
+      {isFormPage(pathname) ? null : (
         <nav
           aria-label="Main"
-          className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 items-center border-t bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+          className="fixed inset-x-0 bottom-0 z-10 grid touch-manipulation grid-cols-5 items-center border-t bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
         >
           {TAB_ITEMS.slice(0, 2).map(renderTab)}
           <Link
             href={APP_ROUTES.add}
+            prefetch
             aria-label="Add"
             className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground transition active:scale-95"
           >

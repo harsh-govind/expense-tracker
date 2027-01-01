@@ -26,3 +26,8 @@ export interface NavItem {
   href: string;
   icon: IconName;
 }
+
+export interface PressedTab {
+  href: string;
+  from: string;
+}

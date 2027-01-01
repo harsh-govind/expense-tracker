@@ -20,6 +20,10 @@ export function NotificationInbox({ notifications }: NotificationInboxProps) {
   useEffect(() => {
     if (hasUnread) {
       void markNotificationsReadAction();
+
+      if ("clearAppBadge" in navigator) {
+        void navigator.clearAppBadge().catch(() => {});
+      }
     }
   }, [hasUnread]);
 
