@@ -5,9 +5,14 @@ import { usePathname } from "next/navigation";
 
 import { Logo } from "@/components/brand/logo";
 import { Icon } from "@/components/icon/icon";
+import { MoreMenu } from "@/components/layout/more-menu";
 import { buttonClassName } from "@/components/ui/button";
 import { APP_ROUTES } from "@/constants/app/app.constants";
-import { SIDEBAR_ITEMS, TAB_ITEMS } from "@/constants/layout/layout.constants";
+import {
+  MORE_ITEMS,
+  SIDEBAR_ITEMS,
+  TAB_ITEMS,
+} from "@/constants/layout/layout.constants";
 import { joinClassNames } from "@/lib/styles/class-names";
 import type { NavItem } from "@/types/layout/layout.types";
 
@@ -81,6 +86,11 @@ export function AppNav() {
             <Icon name="plus" className="size-6" />
           </Link>
           {TAB_ITEMS.slice(2).map(renderTab)}
+          <MoreMenu
+            activeHref={
+              MORE_ITEMS.find(({ href }) => isActive(href))?.href ?? null
+            }
+          />
         </nav>
       )}
     </>

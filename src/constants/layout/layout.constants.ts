@@ -5,11 +5,10 @@ export const TAB_ITEMS: NavItem[] = [
   { label: "Home", href: APP_ROUTES.home, icon: "home" },
   { label: "Activity", href: APP_ROUTES.activity, icon: "activity" },
   { label: "People", href: APP_ROUTES.people, icon: "people" },
-  { label: "Analytics", href: APP_ROUTES.analytics, icon: "analytics" },
 ];
 
-export const SIDEBAR_ITEMS: NavItem[] = [
-  ...TAB_ITEMS,
+export const MORE_ITEMS: NavItem[] = [
+  { label: "Analytics", href: APP_ROUTES.analytics, icon: "analytics" },
   { label: "Budgets", href: APP_ROUTES.budgets, icon: "budget" },
   { label: "Recurring", href: APP_ROUTES.recurring, icon: "repeat" },
   { label: "Goals", href: APP_ROUTES.goals, icon: "goal" },
@@ -19,3 +18,5 @@ export const SIDEBAR_ITEMS: NavItem[] = [
   { label: "History", href: APP_ROUTES.history, icon: "history" },
   { label: "Settings", href: APP_ROUTES.settings, icon: "settings" },
 ];
+
+export const SIDEBAR_ITEMS: NavItem[] = [...TAB_ITEMS, ...MORE_ITEMS];

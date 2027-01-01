@@ -144,6 +144,7 @@ export const INTERFACE_ICONS = {
   repeat: {
     line: "M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3",
   },
+  menu: { line: "M4 7h16M4 12h16M4 17h16" },
   history: {
     line: "M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4M12 8v4.5l3 2",
   },

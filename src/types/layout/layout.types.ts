@@ -17,6 +17,10 @@ export interface PageHeaderProps {
   action?: ReactNode;
 }
 
+export interface MoreMenuProps {
+  activeHref: string | null;
+}
+
 export interface NavItem {
   label: string;
   href: string;
