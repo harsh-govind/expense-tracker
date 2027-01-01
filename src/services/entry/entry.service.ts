@@ -2,6 +2,8 @@ import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { ACCOUNT_TYPES } from "@/constants/account/account.constants";
+import { ENTRY_PAGE_SIZE } from "@/constants/entry/entry.constants";
+import { getBudgetEntryWhere } from "@/lib/budget/budget-where";
 import { prisma } from "@/lib/database/prisma";
 import { addMonths, fromDateKey, toDateKey, todayKey } from "@/lib/date/date";
 import { parseIcon, parseTone } from "@/lib/icon/icon-input";
@@ -9,6 +11,7 @@ import { getAccounts } from "@/services/account/account.service";
 import { getCategories, getTags } from "@/services/category/category.service";
 import { getPeople } from "@/services/person/person.service";
 import type { ActionResult } from "@/types/action/action.types";
+import type { BudgetRange, BudgetView } from "@/types/budget/budget.types";
 import type {
   EntryDraft,
   EntryFilters,
@@ -55,6 +58,20 @@ function toEntryView(entry: EntryRow): EntryView {
   };
 }
 
+async function findEntries(where: Prisma.EntryWhereInput, limit: number) {
+  const rows = await prisma.entry.findMany({
+    where,
+    include: ENTRY_INCLUDE,
+    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    take: limit + 1,
+  });
+
+  return {
+    entries: rows.slice(0, limit).map(toEntryView),
+    hasMore: rows.length > limit,
+  };
+}
+
 export async function listEntries(userId: string, filters: EntryFilters) {
   const contains = { contains: filters.query, mode: "insensitive" } as const;
   const where: Prisma.EntryWhereInput = {
@@ -89,17 +106,18 @@ export async function listEntries(userId: string, filters: EntryFilters) {
         : {},
     ],
   };
-  const rows = await prisma.entry.findMany({
-    where,
-    include: ENTRY_INCLUDE,
-    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-    take: filters.limit + 1,
-  });
+  return findEntries(where, filters.limit);
+}
 
-  return {
-    entries: rows.slice(0, filters.limit).map(toEntryView),
-    hasMore: rows.length > filters.limit,
-  };
+export async function listBudgetEntries(
+  userId: string,
+  budget: BudgetView,
+  range: BudgetRange,
+) {
+  return findEntries(
+    getBudgetEntryWhere(userId, budget, range),
+    ENTRY_PAGE_SIZE,
+  );
 }
 
 export async function getEntryDraft(
