@@ -15,6 +15,7 @@ export const HISTORY_AREAS = {
   SETTLEMENT: { label: "Settlements", noun: "settlement" },
   ACCOUNT: { label: "Accounts", noun: "account" },
   CATEGORY: { label: "Categories", noun: "category" },
+  IMPORT: { label: "Imports", noun: "import" },
   TAG: { label: "Tags", noun: "tag" },
   ACCESS: { label: "Sign-ins and access", noun: "" },
 } as const;

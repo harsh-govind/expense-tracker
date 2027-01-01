@@ -8,7 +8,7 @@ import { track } from "@/services/history/history-recorder";
 import { setEntryAttachments } from "@/services/attachment/attachment.service";
 import type { AttachmentLink } from "@/types/attachment/attachment.types";
 import type { ActionResult } from "@/types/action/action.types";
-import type { HistoryArea } from "@/types/history/history.types";
+import type { TrackedArea } from "@/types/history/history.types";
 
 type Restorer<Data> = (
   userId: string,
@@ -370,7 +370,7 @@ const restoreTag: Restorer<TagData> = async (userId, id, data) => {
   return DONE;
 };
 
-const RESTORERS: Record<Exclude<HistoryArea, "ACCESS">, Restorer<never>> = {
+const RESTORERS: Record<TrackedArea, Restorer<never>> = {
   ENTRY: restoreEntry,
   BUDGET: restoreBudget,
   RECURRING: restoreRecurring,
@@ -395,11 +395,11 @@ export async function restoreEvent(
     },
   });
 
-  if (!event?.itemId || event.area === "ACCESS") {
+  if (!event?.itemId || event.area === "ACCESS" || event.area === "IMPORT") {
     return { ok: false, error: "That can't be restored." };
   }
 
-  const area = event.area as Exclude<HistoryArea, "ACCESS">;
+  const area = event.area as TrackedArea;
   const { itemId, snapshot } = event;
 
   try {

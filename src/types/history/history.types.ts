@@ -8,6 +8,8 @@ export type HistoryActionName = keyof typeof HISTORY_ACTIONS;
 
 export type HistoryArea = keyof typeof HISTORY_AREAS;
 
+export type TrackedArea = Exclude<HistoryArea, "ACCESS" | "IMPORT">;
+
 export type HistorySource = (typeof HISTORY_SOURCES)[number]["value"];
 
 export type HistoryValue = string | string[] | null;
@@ -42,8 +44,7 @@ export interface HistoryEventInput {
   snapshot?: HistoryData | null;
 }
 
-export interface HistoryEventView
-  extends Omit<HistoryEventInput, "snapshot"> {
+export interface HistoryEventView extends Omit<HistoryEventInput, "snapshot"> {
   canRestore: boolean;
   id: string;
   source: string;

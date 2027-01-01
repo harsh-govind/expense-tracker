@@ -6,7 +6,7 @@ import { diffSnapshots } from "@/lib/history/history-diff";
 import { getHistoryActor } from "@/services/history/history-actor";
 import { takeSnapshot } from "@/services/history/history-snapshot";
 import type {
-  HistoryArea,
+  TrackedArea,
   HistoryChange,
   HistoryEventInput,
 } from "@/types/history/history.types";
@@ -22,9 +22,7 @@ export async function recordEvent(
         ...(await getHistoryActor()),
         userId,
         changes: changes as unknown as Prisma.InputJsonValue,
-        snapshot: (snapshot ?? undefined) as
-          | Prisma.InputJsonValue
-          | undefined,
+        snapshot: (snapshot ?? undefined) as Prisma.InputJsonValue | undefined,
       },
     });
   } catch (error) {
@@ -48,7 +46,7 @@ export function recordAccess(
 
 export async function track<Result extends { ok: boolean }>(
   userId: string,
-  area: Exclude<HistoryArea, "ACCESS">,
+  area: TrackedArea,
   id: string | null,
   run: () => Promise<Result>,
   isRestoring = false,
