@@ -86,10 +86,10 @@ export async function getPersonHistory(
     }),
   ]);
 
-  return [
-    ...entries.map((entry): PersonHistoryItem => {
+  const items = [
+    ...entries.map((entry) => {
       const amount = formatMoney(Number(entry.amount));
-      return {
+      const item: PersonHistoryItem = {
         id: entry.id,
         kind: "entry",
         title: entry.title,
@@ -99,9 +99,10 @@ export async function getPersonHistory(
           ? -Number(entry.myShare)
           : Number(entry.shares[0]?.amount ?? 0),
       };
+      return { item, createdAt: entry.createdAt };
     }),
-    ...settlements.map(
-      (settlement): PersonHistoryItem => ({
+    ...settlements.map((settlement) => {
+      const item: PersonHistoryItem = {
         id: settlement.id,
         kind: "settlement",
         title:
@@ -112,9 +113,18 @@ export async function getPersonHistory(
           settlement.direction === "PAID"
             ? Number(settlement.amount)
             : -Number(settlement.amount),
-      }),
-    ),
-  ].sort((a, b) => b.date.localeCompare(a.date));
+      };
+      return { item, createdAt: settlement.createdAt };
+    }),
+  ];
+
+  return items
+    .sort(
+      (a, b) =>
+        b.item.date.localeCompare(a.item.date) ||
+        b.createdAt.getTime() - a.createdAt.getTime(),
+    )
+    .map(({ item }) => item);
 }
 
 export async function createPerson(
