@@ -4,6 +4,8 @@
 
 Track spending, split it with people and see where it goes. Works on the web and installs on your phone.
 
+**[Open the app](https://expense-tracker-9ba8cebe9cd8.herokuapp.com)**
+
 - **Accounts**: bank accounts, credit cards, debit cards, cash and wallets. A debit card spends from its bank account. Paying a credit card bill is a transfer.
 - **Entries**: expenses, income and transfers with a title, note, category and tags. Each category has an icon from a custom SVG set.
 - **People**: split equally, by percent or by amount, whoever paid. See who owes whom and settle up. People don't need an account.
