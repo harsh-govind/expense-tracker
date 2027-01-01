@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-geist);
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-secondary: var(--secondary);
+  --color-subtle: var(--subtle);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+}
+
+:root {
+  color-scheme: light;
+  --background: #fafaf9;
+  --surface: #ffffff;
+  --muted: #f1f0ee;
+  --border: #e6e4e0;
+  --foreground: #1c1b1a;
+  --secondary: #5c5954;
+  --subtle: #76726c;
+  --primary: #1c1b1a;
+  --primary-foreground: #ffffff;
+  --positive: #0b7a4b;
+  --negative: #c2371f;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --tone-blue: #2468bd;
+  --tone-orange: #c2521e;
+  --tone-green: #16794f;
+  --tone-yellow: #946200;
+  --tone-pink: #b8416f;
+  --tone-violet: #6250d6;
+  --tone-red: #c23b3a;
+  --tone-gray: #5c5954;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #111110;
+  --surface: #1a1a19;
+  --muted: #262523;
+  --border: #2f2e2b;
+  --foreground: #f0efec;
+  --secondary: #b9b6ae;
+  --subtle: #959189;
+  --primary: #f0efec;
+  --primary-foreground: #1c1b1a;
+  --positive: #4cc38a;
+  --negative: #f2836b;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --tone-blue: #6aa9f0;
+  --tone-orange: #f08a5b;
+  --tone-green: #4cc38a;
+  --tone-yellow: #dcaa3c;
+  --tone-pink: #ec87ab;
+  --tone-violet: #a69cf0;
+  --tone-red: #ef8180;
+  --tone-gray: #b9b6ae;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-geist), system-ui, sans-serif;
+    overscroll-behavior-y: none;
+  }
+
+  button:not(:disabled),
+  select,
+  summary,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--series-1);
+    outline-offset: 2px;
+  }
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility tone-tile {
+  color: var(--tone);
+  background: color-mix(in oklab, var(--tone) 13%, var(--surface));
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+dialog[open] {
+  animation: sheet-in 0.2s ease-out;
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

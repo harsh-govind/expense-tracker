@@ -1,0 +1,56 @@
+import type { Metadata, Viewport } from "next";
+import { Geist } from "next/font/google";
+import { Toaster } from "sonner";
+
+import {
+  APP_COLORS,
+  APP_DESCRIPTION,
+  APP_NAME,
+  APP_SHORT_NAME,
+} from "@/constants/app/app.constants";
+import { ThemeProvider } from "@/contexts/theme/theme-context";
+import type { AppLayoutProps } from "@/types/layout/layout.types";
+
+import "./globals.css";
+
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
+
+export const metadata: Metadata = {
+  title: {
+    default: APP_NAME,
+    template: `%s | ${APP_NAME}`,
+  },
+  description: APP_DESCRIPTION,
+  appleWebApp: {
+    capable: true,
+    title: APP_SHORT_NAME,
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: APP_COLORS.light },
+    { media: "(prefers-color-scheme: dark)", color: APP_COLORS.dark },
+  ],
+};
+
+export default function RootLayout({ children }: AppLayoutProps) {
+  return (
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${geist.variable} h-full antialiased`}
+    >
+      <body className="min-h-full">
+        <ThemeProvider>
+          {children}
+          <Toaster position="top-center" />
+        </ThemeProvider>
+      </body>
+    </html>
+  );
+}
