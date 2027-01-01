@@ -7,6 +7,8 @@ import { AccountRow } from "@/components/account/account-row";
 import { CardBills } from "@/components/account/card-bills";
 import { Icon } from "@/components/icon/icon";
 import { PageHeader } from "@/components/layout/page-header";
+import { AmountsToggle } from "@/components/money/amounts-toggle";
+import { Money } from "@/components/money/money";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
 import { PlainButton } from "@/components/ui/plain-button";
@@ -14,7 +16,6 @@ import { Sheet } from "@/components/ui/sheet";
 import { useAction } from "@/hooks/ui/use-action";
 import { restoreAccountAction } from "@/lib/account/account-actions";
 import { getNetBalance } from "@/lib/account/account-balance";
-import { formatMoney } from "@/lib/money/money";
 import type {
   AccountsViewProps,
   AccountView,
@@ -35,16 +36,19 @@ export function AccountManager({ accounts, cycles, today }: AccountsViewProps) {
       <PageHeader
         title="Accounts"
         action={
-          <Button variant="secondary" onClick={() => setEditing("new")}>
-            <Icon name="plus" />
-            Add
-          </Button>
+          <>
+            <AmountsToggle />
+            <Button variant="secondary" onClick={() => setEditing("new")}>
+              <Icon name="plus" />
+              Add
+            </Button>
+          </>
         }
       />
       <Card>
         <p className="text-sm text-secondary">Total, after card dues</p>
         <p className="text-[28px] font-semibold tracking-tight">
-          {formatMoney(getNetBalance(accounts))}
+          <Money amount={getNetBalance(accounts)} />
         </p>
       </Card>
       <Card>

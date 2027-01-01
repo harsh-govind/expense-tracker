@@ -2,6 +2,7 @@
 
 import { Collapsible } from "@base-ui/react/collapsible";
 
+import { MoneyText } from "@/components/money/money";
 import type { ChartTableProps } from "@/types/analytics/analytics.types";
 
 export function ChartTable({ columns, rows }: ChartTableProps) {
@@ -33,7 +34,7 @@ export function ChartTable({ columns, rows }: ChartTableProps) {
                     key={columns[index]}
                     className={`py-1.5 ${index ? "text-right tabular-nums" : ""}`}
                   >
-                    {cell}
+                    <MoneyText text={cell} />
                   </td>
                 ))}
               </tr>

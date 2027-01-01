@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { HistoryDiff } from "@/components/history/history-diff";
 import { HistoryRail } from "@/components/history/history-rail";
 import { Icon } from "@/components/icon/icon";
+import { MoneyText } from "@/components/money/money";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PlainButton } from "@/components/ui/plain-button";
 import { APP_ROUTES } from "@/constants/app/app.constants";
@@ -74,7 +75,7 @@ export function HistoryRow(props: HistoryRowProps) {
                   {verb} {HISTORY_AREAS[area].noun}{" "}
                 </span>
               ) : null}
-              {title}
+              <MoneyText text={title} />
             </span>
             <span className="truncate text-[13px] text-subtle">
               {formatTime(event.createdAt)} ·{" "}

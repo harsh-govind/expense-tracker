@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Icon } from "@/components/icon/icon";
 import { PageHeader } from "@/components/layout/page-header";
+import { Money } from "@/components/money/money";
 import { PersonAvatar } from "@/components/person/person-avatar";
 import { PersonBalance } from "@/components/person/person-balance";
 import { PersonForm } from "@/components/person/person-form";
@@ -12,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
 import { APP_ROUTES } from "@/constants/app/app.constants";
-import { formatMoney } from "@/lib/money/money";
 import type { PeopleManagerProps } from "@/types/person/person.types";
 
 export function PeopleManager({ people }: PeopleManagerProps) {
@@ -41,13 +41,13 @@ export function PeopleManager({ people }: PeopleManagerProps) {
         <Card>
           <p className="text-sm text-secondary">You get back</p>
           <p className="text-xl font-semibold text-positive">
-            {formatMoney(owed)}
+            <Money amount={owed} />
           </p>
         </Card>
         <Card>
           <p className="text-sm text-secondary">You owe</p>
           <p className="text-xl font-semibold text-negative">
-            {formatMoney(owing)}
+            <Money amount={owing} />
           </p>
         </Card>
       </div>

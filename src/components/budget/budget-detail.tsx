@@ -9,6 +9,7 @@ import { BudgetForm } from "@/components/budget/budget-form";
 import { EntryList } from "@/components/entry/entry-list";
 import { HistoryLink } from "@/components/history/history-link";
 import { PageHeader } from "@/components/layout/page-header";
+import { Money, MoneyText } from "@/components/money/money";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -90,7 +91,7 @@ export function BudgetDetail({
             selected.status === "over" && "text-negative",
           )}
         >
-          {formatMoney(Math.abs(selected.left))}{" "}
+          <Money amount={Math.abs(selected.left)} />{" "}
           {selected.left < 0 ? "over" : "left"}
         </p>
         <div className="mt-3">
@@ -107,7 +108,9 @@ export function BudgetDetail({
           {facts.map(({ label, value }) => (
             <div key={label}>
               <dt className="text-sm text-secondary">{label}</dt>
-              <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+              <dd className="text-lg font-semibold tabular-nums">
+                <MoneyText text={value} />
+              </dd>
             </div>
           ))}
         </dl>
@@ -134,14 +137,14 @@ export function BudgetDetail({
                     <span
                       className={`shrink-0 tabular-nums ${period.status === "over" ? "text-negative" : "text-secondary"}`}
                     >
-                      {formatMoney(Math.abs(period.left))}{" "}
+                      <Money amount={Math.abs(period.left)} />{" "}
                       {period.left < 0 ? "over" : "left"}
                     </span>
                   </span>
                   <BudgetBar progress={period} />
                   <span className="text-[13px] text-subtle tabular-nums">
-                    {formatMoney(period.spent)} of{" "}
-                    {formatMoney(period.available)}
+                    <Money amount={period.spent} /> of{" "}
+                    <Money amount={period.available} />
                   </span>
                 </Link>
               </li>

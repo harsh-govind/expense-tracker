@@ -1,9 +1,9 @@
 "use client";
 
+import { Money } from "@/components/money/money";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { formatDate } from "@/lib/date/date";
-import { formatMoney } from "@/lib/money/money";
 import type { ImportReviewProps } from "@/types/data/data.types";
 
 export function ImportReview({
@@ -39,7 +39,7 @@ export function ImportReview({
               className={`shrink-0 text-[15px] font-medium tabular-nums ${row.type === "INCOME" ? "text-positive" : ""}`}
             >
               {row.type === "INCOME" ? "+" : ""}
-              {formatMoney(row.amount)}
+              <Money amount={row.amount} />
             </span>
           </label>
           {row.isPicked ? (

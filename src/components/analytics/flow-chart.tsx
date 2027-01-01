@@ -3,7 +3,9 @@
 import { useState } from "react";
 
 import { ChartTable } from "@/components/analytics/chart-table";
+import { Money, MoneyText } from "@/components/money/money";
 import { PlainButton } from "@/components/ui/plain-button";
+import { useAmountsHidden } from "@/hooks/money/use-amounts-hidden";
 import { getChartMax } from "@/lib/analytics/chart-scale";
 import { formatCompactMoney, formatMoney } from "@/lib/money/money";
 import { joinClassNames } from "@/lib/styles/class-names";
@@ -16,7 +18,10 @@ const SERIES = [
 
 export function FlowChart({ points }: FlowChartProps) {
   const [activeKey, setActiveKey] = useState<string | null>(null);
-  const max = getChartMax(points.flatMap(({ income, spent }) => [income, spent]));
+  const isHidden = useAmountsHidden();
+  const max = getChartMax(
+    points.flatMap(({ income, spent }) => [income, spent]),
+  );
   const active = points.find(({ key }) => key === activeKey);
 
   return (
@@ -28,7 +33,7 @@ export function FlowChart({ points }: FlowChartProps) {
             {label}
             {active ? (
               <span className="text-foreground tabular-nums">
-                {formatMoney(active[key])}
+                <Money amount={active[key]} />
               </span>
             ) : null}
           </span>
@@ -49,14 +54,18 @@ export function FlowChart({ points }: FlowChartProps) {
             className="pointer-events-none absolute inset-x-0 border-t"
           >
             <span className="absolute top-0.5 right-0 text-[11px] text-subtle">
-              {formatCompactMoney(max * level)}
+              <MoneyText text={formatCompactMoney(max * level)} />
             </span>
           </span>
         ))}
         {points.map((point) => (
           <PlainButton
             key={point.key}
-            aria-label={`${point.label}: income ${formatMoney(point.income)}, spent ${formatMoney(point.spent)}`}
+            aria-label={
+              isHidden
+                ? point.label
+                : `${point.label}: income ${formatMoney(point.income)}, spent ${formatMoney(point.spent)}`
+            }
             onMouseEnter={() => setActiveKey(point.key)}
             onFocus={() => setActiveKey(point.key)}
             onClick={() => setActiveKey(point.key)}
@@ -79,7 +88,10 @@ export function FlowChart({ points }: FlowChartProps) {
           </PlainButton>
         ))}
       </div>
-      <div aria-hidden="true" className="mt-1.5 flex pr-11 text-[11px] text-subtle">
+      <div
+        aria-hidden="true"
+        className="mt-1.5 flex pr-11 text-[11px] text-subtle"
+      >
         {points.map(({ key, axisLabel }) => (
           <span key={key} className="min-w-0 flex-1 text-center">
             {axisLabel}

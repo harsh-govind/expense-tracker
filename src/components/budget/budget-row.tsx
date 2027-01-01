@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { BudgetBar } from "@/components/budget/budget-bar";
 import { IconTile } from "@/components/icon/icon-tile";
+import { Money, MoneyText } from "@/components/money/money";
 import { APP_ROUTES } from "@/constants/app/app.constants";
 import { formatDate } from "@/lib/date/date";
 import { formatMoney } from "@/lib/money/money";
@@ -46,7 +47,7 @@ export function BudgetRow({ budget }: BudgetRowProps) {
           <span
             className={`shrink-0 text-[15px] font-medium tabular-nums ${current.status === "over" ? "text-negative" : ""}`}
           >
-            {formatMoney(Math.abs(current.left))}{" "}
+            <Money amount={Math.abs(current.left)} />{" "}
             {current.left < 0 ? "over" : "left"}
           </span>
         </span>
@@ -56,9 +57,12 @@ export function BudgetRow({ budget }: BudgetRowProps) {
         />
         <span className="flex flex-wrap justify-between gap-x-3 text-[13px] text-subtle tabular-nums">
           <span>
-            {formatMoney(current.spent)} of {formatMoney(current.available)}
+            <Money amount={current.spent} /> of{" "}
+            <Money amount={current.available} />
           </span>
-          <span>{getNote(budget)}</span>
+          <span>
+            <MoneyText text={getNote(budget)} />
+          </span>
         </span>
       </span>
     </Link>

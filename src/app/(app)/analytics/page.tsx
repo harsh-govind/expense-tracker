@@ -6,11 +6,11 @@ import { Breakdown } from "@/components/analytics/breakdown";
 import { FlowChart } from "@/components/analytics/flow-chart";
 import { Icon } from "@/components/icon/icon";
 import { PageHeader } from "@/components/layout/page-header";
+import { Money } from "@/components/money/money";
 import { Card, EmptyState } from "@/components/ui/card";
 import { APP_ROUTES } from "@/constants/app/app.constants";
 import { parseAnalyticsPeriod } from "@/lib/analytics/analytics-period";
 import { todayKey } from "@/lib/date/date";
-import { formatMoney } from "@/lib/money/money";
 import { joinClassNames } from "@/lib/styles/class-names";
 import { getAnalytics } from "@/services/analytics/analytics.service";
 import { requireUser } from "@/services/auth/session.service";
@@ -58,7 +58,9 @@ export default async function AnalyticsPage({
                 aria-current={isActive ? "true" : undefined}
                 className={joinClassNames(
                   "flex min-h-9 items-center rounded-lg px-3 text-sm font-medium",
-                  isActive ? "bg-surface shadow-sm dark:bg-border" : "text-secondary",
+                  isActive
+                    ? "bg-surface shadow-sm dark:bg-border"
+                    : "text-secondary",
                 )}
               >
                 {label}
@@ -92,13 +94,18 @@ export default async function AnalyticsPage({
       <Card>
         <p className="text-sm text-secondary">You spent</p>
         <p className="text-[32px] font-semibold tracking-tight">
-          {formatMoney(view.spent)}
+          <Money amount={view.spent} />
         </p>
         {view.previousSpent ? (
           <p className="text-sm text-secondary">
-            {change === 0
-              ? "The same as "
-              : `${formatMoney(Math.abs(change))} ${change > 0 ? "more" : "less"} than `}
+            {change === 0 ? (
+              "The same as "
+            ) : (
+              <>
+                <Money amount={Math.abs(change)} />{" "}
+                {change > 0 ? "more" : "less"} than{" "}
+              </>
+            )}
             {period.previousLabel}
           </p>
         ) : null}
@@ -106,7 +113,7 @@ export default async function AnalyticsPage({
           <div>
             <dt className="text-sm text-secondary">Income</dt>
             <dd className="text-lg font-semibold">
-              {formatMoney(view.income)}
+              <Money amount={view.income} />
             </dd>
           </div>
           <div>
@@ -114,7 +121,7 @@ export default async function AnalyticsPage({
               {view.income >= view.spent ? "Left over" : "Overspent"}
             </dt>
             <dd className="text-lg font-semibold">
-              {formatMoney(Math.abs(view.income - view.spent))}
+              <Money amount={Math.abs(view.income - view.spent)} />
             </dd>
           </div>
         </dl>

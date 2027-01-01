@@ -6,6 +6,7 @@ import { useState } from "react";
 import { HistoryLink } from "@/components/history/history-link";
 import { Icon } from "@/components/icon/icon";
 import { PageHeader } from "@/components/layout/page-header";
+import { Money, MoneyText } from "@/components/money/money";
 import { PersonAvatar } from "@/components/person/person-avatar";
 import { PersonForm } from "@/components/person/person-form";
 import { SettleForm } from "@/components/person/settle-form";
@@ -18,7 +19,6 @@ import { Sheet } from "@/components/ui/sheet";
 import { APP_ROUTES } from "@/constants/app/app.constants";
 import { useAction } from "@/hooks/ui/use-action";
 import { formatDay } from "@/lib/date/date";
-import { formatMoney } from "@/lib/money/money";
 import { removeSettlementAction } from "@/lib/person/person-actions";
 import type {
   PersonDetailProps,
@@ -42,14 +42,14 @@ export function PersonDetail({
         <span className="grid min-w-0 flex-1">
           <span className="truncate text-[15px] font-medium">{item.title}</span>
           <span className="truncate text-[13px] text-subtle">
-            {formatDay(item.date, today)} · {item.detail}
+            {formatDay(item.date, today)} · <MoneyText text={item.detail} />
           </span>
         </span>
         <span
           className={`shrink-0 text-[15px] font-medium tabular-nums ${item.change >= 0 ? "text-positive" : "text-negative"}`}
         >
           {item.change >= 0 ? "+" : "−"}
-          {formatMoney(Math.abs(item.change))}
+          <Money amount={Math.abs(item.change)} />
         </span>
       </>
     );
@@ -78,7 +78,7 @@ export function PersonDetail({
                   : "All settled"}
             </p>
             <p className="text-2xl font-semibold tracking-tight">
-              {formatMoney(Math.abs(person.balance))}
+              <Money amount={Math.abs(person.balance)} />
             </p>
           </div>
           <Button

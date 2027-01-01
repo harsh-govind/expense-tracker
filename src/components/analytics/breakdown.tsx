@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { IconTile } from "@/components/icon/icon-tile";
-import { formatMoney } from "@/lib/money/money";
+import { Money } from "@/components/money/money";
 import type {
   BreakdownItem,
   BreakdownProps,
@@ -19,7 +19,7 @@ export function Breakdown({ items }: BreakdownProps) {
           <span className="flex justify-between gap-3 text-[15px]">
             <span className="truncate font-medium">{name}</span>
             <span className="shrink-0 tabular-nums">
-              {formatMoney(value)}
+              <Money amount={value} />
               {icon ? (
                 <span className="ml-2 inline-block w-9 text-right text-[13px] text-subtle">
                   {Math.round((value / total) * 100)}%

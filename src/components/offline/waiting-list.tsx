@@ -1,9 +1,9 @@
 "use client";
 
 import { Icon } from "@/components/icon/icon";
+import { Money } from "@/components/money/money";
 import { PlainButton } from "@/components/ui/plain-button";
 import { formatDate } from "@/lib/date/date";
-import { formatMoney } from "@/lib/money/money";
 import type { WaitingListProps } from "@/types/offline/offline.types";
 
 export function WaitingList({ entries, onRemove }: WaitingListProps) {
@@ -27,7 +27,7 @@ export function WaitingList({ entries, onRemove }: WaitingListProps) {
             </span>
           </span>
           <span className="text-[15px] font-medium tabular-nums">
-            {formatMoney(Number(input.amount))}
+            <Money amount={Number(input.amount)} />
           </span>
           <PlainButton
             aria-label={`Delete ${String(input.title || "entry")}`}

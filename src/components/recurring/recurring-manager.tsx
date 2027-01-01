@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icon/icon";
 import { IconTile } from "@/components/icon/icon-tile";
 import { PageHeader } from "@/components/layout/page-header";
+import { Money } from "@/components/money/money";
 import { UpcomingList } from "@/components/recurring/upcoming-list";
 import { buttonClassName } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
@@ -13,7 +14,6 @@ import {
   RECURRING_PERIODS,
   UPCOMING_DAYS,
 } from "@/constants/recurring/recurring.constants";
-import { formatMoney } from "@/lib/money/money";
 import type {
   RecurringManagerProps,
   RecurringView,
@@ -86,7 +86,7 @@ export function RecurringManager({
                     </span>
                   </span>
                   <span className="shrink-0 text-[15px] font-medium tabular-nums">
-                    {formatMoney(item.amount)}
+                    <Money amount={item.amount} />
                   </span>
                 </Link>
               </li>

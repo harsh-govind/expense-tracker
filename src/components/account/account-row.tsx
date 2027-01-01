@@ -1,4 +1,5 @@
 import { IconTile } from "@/components/icon/icon-tile";
+import { Money, MoneyText } from "@/components/money/money";
 import { ACCOUNT_TYPES } from "@/constants/account/account.constants";
 import { formatMoney } from "@/lib/money/money";
 import type { AccountRowProps } from "@/types/account/account.types";
@@ -38,11 +39,11 @@ export function AccountRow({ account, linkedName }: AccountRowProps) {
       {account.type === "DEBIT_CARD" ? null : (
         <span className="grid shrink-0 justify-items-end">
           <span className="text-[15px] font-medium tabular-nums">
-            {formatMoney(isCredit && due ? due : account.balance)}
+            <Money amount={isCredit && due ? due : account.balance} />
           </span>
           {creditDetail ? (
             <span className="text-[13px] text-subtle tabular-nums">
-              {creditDetail}
+              <MoneyText text={creditDetail} />
             </span>
           ) : null}
         </span>

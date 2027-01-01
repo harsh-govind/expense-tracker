@@ -1,3 +1,4 @@
+import { MoneyText } from "@/components/money/money";
 import { getDiffLines } from "@/lib/history/history-diff";
 import { joinClassNames } from "@/lib/styles/class-names";
 import type { DiffLine, HistoryDiffProps } from "@/types/history/history.types";
@@ -52,10 +53,10 @@ export function HistoryDiff({ changes }: HistoryDiffProps) {
                         LINES[kind].word,
                       )}
                     >
-                      {text}
+                      <MoneyText text={text} />
                     </mark>
                   ) : (
-                    text
+                    <MoneyText key={position} text={text} />
                   ),
                 )}
               </span>

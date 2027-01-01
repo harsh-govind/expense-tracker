@@ -16,6 +16,7 @@ import { HistoryLink } from "@/components/history/history-link";
 import { Icon } from "@/components/icon/icon";
 import { IconTile } from "@/components/icon/icon-tile";
 import { PageHeader } from "@/components/layout/page-header";
+import { MoneyText } from "@/components/money/money";
 import { RepeatFields } from "@/components/recurring/repeat-fields";
 import { AttachmentInput } from "@/components/attachment/attachment-input";
 import { RecurringActions } from "@/components/recurring/recurring-actions";
@@ -237,9 +238,12 @@ export function EntryForm({
       },
       () => {
         if (isKept) {
-          toast.success(`${formatMoney(amount)} saved on this device`, {
-            description: "It's added when you're back online.",
-          });
+          toast.success(
+            <MoneyText text={`${formatMoney(amount)} saved on this device`} />,
+            {
+              description: "It's added when you're back online.",
+            },
+          );
 
           if (onKept) {
             onKept();
@@ -250,8 +254,8 @@ export function EntryForm({
           return;
         }
 
-        toast.success(`${formatMoney(amount)} saved`);
-        alerts.forEach((alert) => toast.warning(alert));
+        toast.success(<MoneyText text={`${formatMoney(amount)} saved`} />);
+        alerts.forEach((alert) => toast.warning(<MoneyText text={alert} />));
         leave();
       },
     );

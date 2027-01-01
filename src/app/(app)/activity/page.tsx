@@ -4,6 +4,7 @@ import Link from "next/link";
 import { EntryFilters } from "@/components/entry/entry-filters";
 import { EntryList } from "@/components/entry/entry-list";
 import { PageHeader } from "@/components/layout/page-header";
+import { MoneyText } from "@/components/money/money";
 import { buttonClassName } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
 import { APP_ROUTES } from "@/constants/app/app.constants";
@@ -57,13 +58,15 @@ export default async function ActivityPage({
       />
       {summary?.count ? (
         <p role="status" className="px-1 text-sm text-secondary">
-          {[
-            formatEntryCount(summary.count),
-            summary.spent ? `${formatMoney(summary.spent)} spent` : "",
-            summary.income ? `${formatMoney(summary.income)} income` : "",
-          ]
-            .filter(Boolean)
-            .join(" · ")}
+          <MoneyText
+            text={[
+              formatEntryCount(summary.count),
+              summary.spent ? `${formatMoney(summary.spent)} spent` : "",
+              summary.income ? `${formatMoney(summary.income)} income` : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          />
         </p>
       ) : null}
       <Card>

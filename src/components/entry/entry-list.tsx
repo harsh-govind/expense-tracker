@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 import { IconTile } from "@/components/icon/icon-tile";
+import { Money } from "@/components/money/money";
 import { formatDay } from "@/lib/date/date";
-import { formatMoney } from "@/lib/money/money";
 import type {
   EntryListProps,
   EntryRowProps,
@@ -53,11 +53,11 @@ function EntryRow({ entry, day }: EntryRowProps) {
             className={`text-[15px] font-medium tabular-nums ${entry.isRecord ? "text-subtle" : entry.type === "INCOME" ? "text-positive" : ""}`}
           >
             {entry.type === "INCOME" ? "+" : ""}
-            {formatMoney(entry.myShare)}
+            <Money amount={entry.myShare} />
           </span>
           {entry.myShare === entry.amount ? null : (
             <span className="text-[13px] text-subtle tabular-nums">
-              of {formatMoney(entry.amount)}
+              of <Money amount={entry.amount} />
             </span>
           )}
         </span>
@@ -88,7 +88,9 @@ export function EntryList({ entries, today, isFlat }: EntryListProps) {
           <div className="flex justify-between text-[13px] font-medium text-subtle">
             <h3>{formatDay(date, today)}</h3>
             {spent ? (
-              <span className="tabular-nums">{formatMoney(spent)}</span>
+              <span className="tabular-nums">
+                <Money amount={spent} />
+              </span>
             ) : null}
           </div>
           <ul className="mt-1">

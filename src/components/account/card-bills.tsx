@@ -1,11 +1,11 @@
 import Link from "next/link";
 
 import { IconTile } from "@/components/icon/icon-tile";
+import { Money } from "@/components/money/money";
 import { buttonClassName } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { APP_ROUTES } from "@/constants/app/app.constants";
 import { formatDate, formatUpcoming } from "@/lib/date/date";
-import { formatMoney } from "@/lib/money/money";
 import type { CardBillsProps } from "@/types/account/account.types";
 
 function showDay(date: string) {
@@ -35,7 +35,7 @@ export function CardBills({ cycles, today }: CardBillsProps) {
                 </span>
               </span>
               <span className="text-[15px] font-medium tabular-nums">
-                {formatMoney(cycle.remaining)}
+                <Money amount={cycle.remaining} />
               </span>
               {cycle.remaining ? (
                 <Link
@@ -48,8 +48,8 @@ export function CardBills({ cycles, today }: CardBillsProps) {
             </div>
             <p className="text-[13px] text-subtle">
               {showDay(cycle.statementOn)} statement:{" "}
-              {formatMoney(cycle.statementDue)}. Spent since:{" "}
-              {formatMoney(cycle.spentSince)}. Next statement:{" "}
+              <Money amount={cycle.statementDue} />. Spent since:{" "}
+              <Money amount={cycle.spentSince} />. Next statement:{" "}
               {showDay(cycle.nextStatementOn)}.
             </p>
           </li>

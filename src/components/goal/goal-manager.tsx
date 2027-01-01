@@ -8,6 +8,7 @@ import { GoalForm } from "@/components/goal/goal-form";
 import { Icon } from "@/components/icon/icon";
 import { IconTile } from "@/components/icon/icon-tile";
 import { PageHeader } from "@/components/layout/page-header";
+import { Money, MoneyText } from "@/components/money/money";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
@@ -44,20 +45,29 @@ export function GoalManager({ goals, today }: GoalManagerProps) {
                     <span className="flex justify-between gap-3 text-[15px] font-medium">
                       <span className="truncate">{goal.name}</span>
                       <span className="shrink-0 tabular-nums">
-                        {goal.left
-                          ? `${formatMoney(goal.left)} to go`
-                          : "Reached"}
+                        <MoneyText
+                          text={
+                            goal.left
+                              ? `${formatMoney(goal.left)} to go`
+                              : "Reached"
+                          }
+                        />
                       </span>
                     </span>
                     <GoalBar goal={goal} />
                     <span className="flex flex-wrap justify-between gap-x-3 text-[13px] text-subtle tabular-nums">
                       <span>
-                        {formatMoney(goal.saved)} of {formatMoney(goal.target)}
+                        <Money amount={goal.saved} /> of{" "}
+                        <Money amount={goal.target} />
                       </span>
                       <span>
-                        {goal.perMonth
-                          ? `${formatMoney(goal.perMonth)} a month`
-                          : `${goal.percent}%`}
+                        <MoneyText
+                          text={
+                            goal.perMonth
+                              ? `${formatMoney(goal.perMonth)} a month`
+                              : `${goal.percent}%`
+                          }
+                        />
                       </span>
                     </span>
                   </span>

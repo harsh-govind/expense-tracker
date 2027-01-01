@@ -2,6 +2,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@custom-variant amounts-hidden (&:is([data-amounts="hidden"] *));
+
 @theme inline {
   --font-sans: var(--font-geist);
   --color-background: var(--background);

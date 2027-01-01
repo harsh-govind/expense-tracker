@@ -10,6 +10,7 @@ import {
   APP_NAME,
   APP_SHORT_NAME,
 } from "@/constants/app/app.constants";
+import { AMOUNTS_SCRIPT } from "@/constants/money/money.constants";
 import { ThemeProvider } from "@/contexts/theme/theme-context";
 import { splashImages } from "@/lib/pwa/splash";
 import type { AppLayoutProps } from "@/types/layout/layout.types";
@@ -61,6 +62,7 @@ export default function RootLayout({ children }: AppLayoutProps) {
       className={`${geist.variable} h-full antialiased`}
     >
       <body className="min-h-full">
+        <script dangerouslySetInnerHTML={{ __html: AMOUNTS_SCRIPT }} />
         <ThemeProvider>
           {children}
           <Toaster position="top-center" style={TOAST_STYLE} />

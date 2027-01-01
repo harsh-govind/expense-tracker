@@ -1,4 +1,4 @@
-import { formatMoney } from "@/lib/money/money";
+import { Money } from "@/components/money/money";
 import type { PersonBalanceProps } from "@/types/person/person.types";
 
 export function PersonBalance({ balance }: PersonBalanceProps) {
@@ -11,7 +11,7 @@ export function PersonBalance({ balance }: PersonBalanceProps) {
       <span
         className={`text-[15px] font-medium tabular-nums ${balance > 0 ? "text-positive" : "text-negative"}`}
       >
-        {formatMoney(Math.abs(balance))}
+        <Money amount={Math.abs(balance)} />
       </span>
       <span className="text-[13px] text-subtle">
         {balance > 0 ? "owes you" : "you owe"}

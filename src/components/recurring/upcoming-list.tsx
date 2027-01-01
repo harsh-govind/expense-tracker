@@ -3,10 +3,10 @@
 import Link from "next/link";
 
 import { IconTile } from "@/components/icon/icon-tile";
+import { Money } from "@/components/money/money";
 import { Button } from "@/components/ui/button";
 import { useAction } from "@/hooks/ui/use-action";
 import { formatUpcoming } from "@/lib/date/date";
-import { formatMoney } from "@/lib/money/money";
 import {
   addNextEntryAction,
   skipNextEntryAction,
@@ -43,7 +43,7 @@ export function UpcomingList({
               className={`shrink-0 text-[15px] font-medium tabular-nums ${item.type === "INCOME" ? "text-positive" : ""}`}
             >
               {item.type === "INCOME" ? "+" : ""}
-              {formatMoney(item.amount)}
+              <Money amount={item.amount} />
             </span>
           </Link>
           {hasActions && item.recurringId && item.isNext ? (
