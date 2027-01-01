@@ -93,6 +93,7 @@ export interface SwitchProps {
 export interface DatePickerProps {
   label: string;
   value: string;
+  placeholder?: string;
   onChange: (value: string) => void;
 }
 

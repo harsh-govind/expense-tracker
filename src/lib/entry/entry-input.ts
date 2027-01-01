@@ -1,8 +1,6 @@
 import { TAG_NAME_LENGTH } from "@/constants/category/category.constants";
 import {
   ENTRY_LIMITS,
-  ENTRY_MAX_RESULTS,
-  ENTRY_PAGE_SIZE,
   ENTRY_TYPES,
   SPLIT_MODES,
 } from "@/constants/entry/entry.constants";
@@ -14,11 +12,7 @@ import { parseDateKey } from "@/lib/date/date";
 import { parseAmount, parseId, parseText, toFields } from "@/lib/input/input";
 import { splitAmount } from "@/lib/split/split";
 import type { ParseResult } from "@/types/action/action.types";
-import type {
-  EntryFilters,
-  EntryInput,
-  EntryPrefill,
-} from "@/types/entry/entry.types";
+import type { EntryInput, EntryPrefill } from "@/types/entry/entry.types";
 import type { SplitParticipant } from "@/types/split/split.types";
 
 export function parseParticipants(value: unknown): SplitParticipant[] {
@@ -133,27 +127,6 @@ export function parseEntryInput(input: unknown): ParseResult<EntryInput> {
   }
 
   return { ok: true, value };
-}
-
-export function parseEntryFilters(
-  params: Record<string, string | string[] | undefined>,
-): EntryFilters {
-  const month = String(params.month ?? "");
-  const limit = Number(params.limit);
-
-  return {
-    query: parseText(params.q, 80),
-    type: ENTRY_TYPES.find(({ value }) => value === params.type)?.value ?? null,
-    accountId: parseId(params.account),
-    categoryId: parseId(params.category),
-    tagId: parseId(params.tag),
-    isRecord:
-      params.record === "only" ? true : params.record === "none" ? false : null,
-    month: parseDateKey(`${month}-01`) ? month : null,
-    limit: Number.isInteger(limit)
-      ? Math.min(Math.max(limit, ENTRY_PAGE_SIZE), ENTRY_MAX_RESULTS)
-      : ENTRY_PAGE_SIZE,
-  };
 }
 
 export function parseEntryPrefill(

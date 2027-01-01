@@ -80,17 +80,42 @@ export interface EntryDraft {
   attachments: AttachmentView[];
 }
 
+export type EntrySort = "newest" | "oldest" | "largest" | "smallest";
+
 export interface EntryFilters {
   query: string;
   type: EntryTypeName | null;
-  accountId: string | null;
-  categoryId: string | null;
-  tagId: string | null;
+  accountIds: string[];
+  categoryIds: string[];
+  tagIds: string[];
+  personIds: string[];
   isRecord: boolean | null;
-  month: string | null;
-  from?: string;
-  to?: string;
+  hasAttachment: boolean | null;
+  from: string | null;
+  to: string | null;
+  min: number | null;
+  max: number | null;
+  sort: EntrySort;
   limit: number;
+}
+
+export interface EntryFilterOptions {
+  accounts: AccountView[];
+  categories: CategoryView[];
+  tags: TagView[];
+  people: PersonView[];
+}
+
+export interface FilterChip {
+  key: string;
+  label: string;
+  without: Partial<EntryFilters>;
+}
+
+export interface EntrySummary {
+  count: number;
+  spent: number;
+  income: number;
 }
 
 export interface EntryFormOptions {
@@ -133,16 +158,26 @@ export interface TagInputProps {
 }
 
 export interface EntryListProps {
+  isFlat?: boolean;
   entries: EntryView[];
   today: string;
 }
 
 export interface EntryFiltersProps {
   filters: EntryFilters;
-  months: string[];
-  accounts: AccountView[];
-  categories: CategoryView[];
-  tags: TagView[];
+  options: EntryFilterOptions;
+  today: string;
+}
+
+export interface EntryFilterFormProps extends EntryFiltersProps {
+  onApply: (filters: EntryFilters) => void;
+}
+
+export interface FilterGroupProps {
+  label: string;
+  items: { id: string; name: string }[];
+  value: string[];
+  onChange: (value: string[]) => void;
 }
 
 export interface ActivityPageProps {
@@ -151,4 +186,9 @@ export interface ActivityPageProps {
 
 export interface EntryPageProps {
   params: Promise<{ entryId: string }>;
+}
+
+export interface EntryRowProps {
+  entry: EntryView;
+  day?: string;
 }

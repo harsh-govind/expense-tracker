@@ -2,13 +2,17 @@ import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { ACCOUNT_TYPES } from "@/constants/account/account.constants";
-import { ENTRY_PAGE_SIZE } from "@/constants/entry/entry.constants";
+import {
+  ENTRY_PAGE_SIZE,
+  NO_CATEGORY,
+} from "@/constants/entry/entry.constants";
 import { getBudgetEntryWhere } from "@/lib/budget/budget-where";
 import { prisma } from "@/lib/database/prisma";
 import { isDuplicateError } from "@/lib/database/prisma-errors";
-import { addMonths, fromDateKey, toDateKey, todayKey } from "@/lib/date/date";
+import { fromDateKey, toDateKey, todayKey } from "@/lib/date/date";
+import { parseSearch } from "@/lib/entry/entry-filters";
 import { parseIcon, parseTone } from "@/lib/icon/icon-input";
-import { formatMoney } from "@/lib/money/money";
+import { formatMoney, parseMoney } from "@/lib/money/money";
 import { getAccounts } from "@/services/account/account.service";
 import { getCategories, getTags } from "@/services/category/category.service";
 import { recordEvent, track } from "@/services/history/history-recorder";
@@ -23,6 +27,9 @@ import type {
   EntryFormOptions,
   EntryInput,
   EntryOrigin,
+  EntrySort,
+  EntrySummary,
+  EntryTypeName,
   EntryView,
 } from "@/types/entry/entry.types";
 
@@ -35,6 +42,13 @@ const ENTRY_INCLUDE = {
   paidBy: { select: { name: true } },
   tags: { select: { name: true }, orderBy: { name: "asc" } },
 } satisfies Prisma.EntryInclude;
+
+const ORDERS = {
+  newest: [{ date: "desc" }, { createdAt: "desc" }],
+  oldest: [{ date: "asc" }, { createdAt: "asc" }],
+  largest: [{ amount: "desc" }, { date: "desc" }, { createdAt: "desc" }],
+  smallest: [{ amount: "asc" }, { date: "desc" }, { createdAt: "desc" }],
+} satisfies Record<EntrySort, Prisma.EntryOrderByWithRelationInput[]>;
 
 type EntryRow = Prisma.EntryGetPayload<{ include: typeof ENTRY_INCLUDE }>;
 
@@ -65,11 +79,15 @@ function toEntryView(entry: EntryRow): EntryView {
   };
 }
 
-async function findEntries(where: Prisma.EntryWhereInput, limit: number) {
+async function findEntries(
+  where: Prisma.EntryWhereInput,
+  limit: number,
+  sort: EntrySort = "newest",
+) {
   const rows = await prisma.entry.findMany({
     where,
     include: ENTRY_INCLUDE,
-    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    orderBy: ORDERS[sort],
     take: limit + 1,
   });
 
@@ -79,45 +97,119 @@ async function findEntries(where: Prisma.EntryWhereInput, limit: number) {
   };
 }
 
-export async function listEntries(userId: string, filters: EntryFilters) {
-  const contains = { contains: filters.query, mode: "insensitive" } as const;
-  const where: Prisma.EntryWhereInput = {
-    userId,
-    type: filters.type ?? undefined,
-    categoryId: filters.categoryId ?? undefined,
-    isRecord: filters.isRecord ?? undefined,
-    tags: filters.tagId ? { some: { id: filters.tagId } } : undefined,
-    date: filters.month
-      ? {
-          gte: fromDateKey(`${filters.month}-01`),
-          lt: fromDateKey(`${addMonths(filters.month, 1)}-01`),
-        }
-      : {
-          gte: filters.from ? fromDateKey(filters.from) : undefined,
-          lte: filters.to ? fromDateKey(filters.to) : undefined,
+function matchesWord(word: string): Prisma.EntryWhereInput {
+  const contains = { contains: word, mode: "insensitive" } as const;
+  const amount = parseMoney(word.replace(/^₹/, ""));
+
+  return {
+    OR: [
+      { title: contains },
+      { description: contains },
+      { category: { name: contains } },
+      { account: { name: contains } },
+      { toAccount: { name: contains } },
+      { paidBy: { name: contains } },
+      { shares: { some: { person: { name: contains } } } },
+      {
+        tags: {
+          some: { name: { ...contains, contains: word.replace(/^#/, "") } },
         },
-    AND: [
-      filters.accountId
-        ? {
-            OR: [
-              { accountId: filters.accountId },
-              { toAccountId: filters.accountId },
-            ],
-          }
-        : {},
-      filters.query
-        ? {
-            OR: [
-              { title: contains },
-              { description: contains },
-              { category: { name: contains } },
-              { tags: { some: { name: contains } } },
-            ],
-          }
-        : {},
+      },
+      {
+        attachments: { some: { OR: [{ name: contains }, { kind: contains }] } },
+      },
+      ...(amount === null ? [] : [{ amount }, { myShare: amount }]),
     ],
   };
-  return findEntries(where, filters.limit);
+}
+
+function getEntryWhere(
+  userId: string,
+  filters: EntryFilters,
+): Prisma.EntryWhereInput {
+  const { accountIds, categoryIds, tagIds, personIds } = filters;
+  const { include, exclude } = parseSearch(filters.query);
+  const and: Prisma.EntryWhereInput[] = include.map(matchesWord);
+
+  if (accountIds.length) {
+    and.push({
+      OR: [
+        { accountId: { in: accountIds } },
+        { toAccountId: { in: accountIds } },
+      ],
+    });
+  }
+
+  if (categoryIds.length) {
+    and.push({
+      OR: [
+        { categoryId: { in: categoryIds } },
+        ...(categoryIds.includes(NO_CATEGORY)
+          ? [{ categoryId: null, type: { not: "TRANSFER" as const } }]
+          : []),
+      ],
+    });
+  }
+
+  if (personIds.length) {
+    and.push({
+      OR: [
+        { paidById: { in: personIds } },
+        { shares: { some: { personId: { in: personIds } } } },
+      ],
+    });
+  }
+
+  if (filters.hasAttachment !== null) {
+    and.push({
+      attachments: filters.hasAttachment ? { some: {} } : { none: {} },
+    });
+  }
+
+  return {
+    userId,
+    type: filters.type ?? undefined,
+    isRecord: filters.isRecord ?? undefined,
+    tags: tagIds.length ? { some: { id: { in: tagIds } } } : undefined,
+    date: {
+      gte: filters.from ? fromDateKey(filters.from) : undefined,
+      lte: filters.to ? fromDateKey(filters.to) : undefined,
+    },
+    amount: { gte: filters.min ?? undefined, lte: filters.max ?? undefined },
+    AND: and,
+    NOT: exclude.map(matchesWord),
+  };
+}
+
+export function listEntries(userId: string, filters: EntryFilters) {
+  return findEntries(
+    getEntryWhere(userId, filters),
+    filters.limit,
+    filters.sort,
+  );
+}
+
+export async function summarizeEntries(
+  userId: string,
+  filters: EntryFilters,
+): Promise<EntrySummary> {
+  const groups = await prisma.entry.groupBy({
+    by: ["type", "isRecord"],
+    where: getEntryWhere(userId, filters),
+    _count: true,
+    _sum: { myShare: true },
+  });
+  const sum = (type: EntryTypeName) =>
+    Number(
+      groups.find((group) => group.type === type && !group.isRecord)?._sum
+        .myShare ?? 0,
+    );
+
+  return {
+    count: groups.reduce((total, { _count }) => total + _count, 0),
+    spent: sum("EXPENSE"),
+    income: sum("INCOME"),
+  };
 }
 
 export async function listBudgetEntries(

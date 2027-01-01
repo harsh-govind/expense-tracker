@@ -10,7 +10,7 @@ import { Card, EmptyState } from "@/components/ui/card";
 import { APP_ROUTES } from "@/constants/app/app.constants";
 import { getNetBalance } from "@/lib/account/account-balance";
 import { addMonths, formatDate, todayKey } from "@/lib/date/date";
-import { parseEntryFilters } from "@/lib/entry/entry-input";
+import { parseEntryFilters } from "@/lib/entry/entry-filters";
 import { formatMoney } from "@/lib/money/money";
 import { getAccounts } from "@/services/account/account.service";
 import { getSpent } from "@/services/analytics/analytics.service";

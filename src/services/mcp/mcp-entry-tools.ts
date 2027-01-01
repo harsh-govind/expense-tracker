@@ -4,11 +4,15 @@ import { z } from "zod";
 
 import {
   ENTRY_LIMITS,
+  ENTRY_SORTS,
   ENTRY_TYPES,
+  NO_CATEGORY,
+  SEARCH_LENGTH,
   SPLIT_MODES,
 } from "@/constants/entry/entry.constants";
 import { MCP_ME } from "@/constants/mcp/mcp.constants";
-import { parseEntryFilters, parseEntryInput } from "@/lib/entry/entry-input";
+import { parseEntryFilters } from "@/lib/entry/entry-filters";
+import { parseEntryInput } from "@/lib/entry/entry-input";
 import {
   amountSchema,
   dateSchema,
@@ -29,10 +33,16 @@ import {
   markEntries,
   removeEntry,
   saveEntry,
+  summarizeEntries,
 } from "@/services/entry/entry.service";
 import type { EntryDraft, EntryFormOptions } from "@/types/entry/entry.types";
 
 const typeSchema = z.enum(ENTRY_TYPES.map(({ value }) => value));
+
+const referencesSchema = z.union([
+  referenceSchema,
+  z.array(referenceSchema).min(1).max(50),
+]);
 
 const splitSchema = z
   .strictObject({
@@ -219,40 +229,68 @@ export const ENTRY_TOOLS = [
     input: z.strictObject({
       query: z
         .string()
-        .max(80)
+        .max(SEARCH_LENGTH)
         .optional()
-        .describe("Searches titles, notes, categories and tags"),
+        .describe(
+          "Every word must match a title, note, category, account, tag, person, attachment or exact amount. Put - before a word to leave it out",
+        ),
       type: typeSchema.optional(),
-      account: referenceSchema.optional(),
-      category: referenceSchema.optional(),
-      tag: referenceSchema.optional(),
+      account: referencesSchema.optional(),
+      category: referencesSchema
+        .optional()
+        .describe(`One or several. "${NO_CATEGORY}" finds entries without one`),
+      tag: referencesSchema.optional(),
+      person: referencesSchema
+        .optional()
+        .describe("Who paid or shares the entry"),
+      min_amount: amountSchema.optional(),
+      max_amount: amountSchema.optional(),
+      has_attachment: z.boolean().optional(),
       just_a_record: z
         .boolean()
         .optional()
         .describe("true for records only, false for entries that count"),
       from: dateSchema.optional(),
       to: dateSchema.optional().describe("Included. YYYY-MM-DD"),
+      sort: z.enum(ENTRY_SORTS.map(({ value }) => value)).default("newest"),
       limit: z.int().min(1).max(200).default(50),
     }),
     run: async (userId, input) => {
-      const { accounts, categories, tags } = await getEntryFormOptions(userId);
-      const { entries, hasMore } = await listEntries(userId, {
+      const { accounts, categories, tags, people } =
+        await getEntryFormOptions(userId);
+      const toIds = (
+        items: { id: string; name: string }[],
+        references: string | string[] | undefined,
+        label: string,
+      ) => [references ?? []].flat().map((item) => pick(items, item, label).id);
+      const filters = {
         ...parseEntryFilters({ q: input.query }),
         type: input.type ?? null,
-        accountId: input.account
-          ? pick(accounts, input.account, "account").id
-          : null,
-        categoryId: input.category
-          ? pick(categories, input.category, "category").id
-          : null,
-        tagId: input.tag
-          ? pick(tags, input.tag.replace(/^#/, ""), "tag").id
-          : null,
+        accountIds: toIds(accounts, input.account, "account"),
+        categoryIds: toIds(
+          [...categories, { id: NO_CATEGORY, name: NO_CATEGORY }],
+          input.category,
+          "category",
+        ),
+        tagIds: toIds(
+          tags,
+          [input.tag ?? []].flat().map((tag) => tag.replace(/^#/, "")),
+          "tag",
+        ),
+        personIds: toIds(people, input.person, "person"),
+        hasAttachment: input.has_attachment ?? null,
         isRecord: input.just_a_record ?? null,
-        from: input.from,
-        to: input.to,
+        min: input.min_amount ? toPaise(input.min_amount) : null,
+        max: input.max_amount ? toPaise(input.max_amount) : null,
+        from: input.from ?? null,
+        to: input.to ?? null,
+        sort: input.sort,
         limit: input.limit,
-      });
+      };
+      const [{ entries, hasMore }, summary] = await Promise.all([
+        listEntries(userId, filters),
+        summarizeEntries(userId, filters),
+      ]);
 
       return {
         entries: entries.map(
@@ -279,6 +317,9 @@ export const ENTRY_TOOLS = [
           }),
         ),
         has_more: hasMore,
+        matches: summary.count,
+        spent: toRupees(summary.spent),
+        income: toRupees(summary.income),
       };
     },
   }),

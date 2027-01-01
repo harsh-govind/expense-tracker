@@ -1,5 +1,5 @@
 import type { SplitModeName } from "@/types/split/split.types";
-import type { EntryTypeName } from "@/types/entry/entry.types";
+import type { EntrySort, EntryTypeName } from "@/types/entry/entry.types";
 import type { Option } from "@/types/ui/ui.types";
 
 export const ENTRY_TYPES: readonly Option<EntryTypeName>[] = [
@@ -25,6 +25,15 @@ export const ENTRY_LIMITS = {
 
 export const ENTRY_PAGE_SIZE = 50;
 
-export const ENTRY_FILTER_MONTHS = 24;
+export const ENTRY_SORTS: readonly Option<EntrySort>[] = [
+  { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+  { value: "largest", label: "Largest first" },
+  { value: "smallest", label: "Smallest first" },
+];
+
+export const NO_CATEGORY = "none";
+
+export const SEARCH_LENGTH = 80;
 
 export const ENTRY_MAX_RESULTS = 2000;

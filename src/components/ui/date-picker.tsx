@@ -18,10 +18,15 @@ import type { DatePickerProps } from "@/types/ui/ui.types";
 const NAV_BUTTON_CLASSES =
   "flex size-10 items-center justify-center rounded-full text-secondary hover:bg-muted";
 
-export function DatePicker({ label, value, onChange }: DatePickerProps) {
+export function DatePicker({
+  label,
+  value,
+  placeholder,
+  onChange,
+}: DatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const id = useId();
-  const selected = toCalendarDate(value);
+  const selected = value ? toCalendarDate(value) : undefined;
 
   return (
     <Popover.Root open={isOpen} onOpenChange={setIsOpen}>
@@ -40,11 +45,15 @@ export function DatePicker({ label, value, onChange }: DatePickerProps) {
             "flex items-center justify-between gap-2 pr-3 text-left transition-colors hover:bg-muted data-popup-open:bg-muted",
           )}
         >
-          {formatDate(value, {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-          })}
+          {value ? (
+            formatDate(value, {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            })
+          ) : (
+            <span className="text-subtle">{placeholder}</span>
+          )}
           <Icon name="calendar" className="size-5 text-subtle" />
         </Popover.Trigger>
       </div>

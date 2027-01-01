@@ -11,7 +11,8 @@ Track spending, split it with people and see where it goes. Works on the web and
 - **People**: split equally, by percent or by amount, whoever paid. See who owes whom, settle up and share a balance with a link. People don't need an account.
 - **Budgets**: cap all spending or any mix of categories, tags and accounts. Repeat weekly, monthly, every 3 months or yearly from any date, or run once. Carry over what's left, get warned before you go over, and look back at past periods.
 - **Recurring**: rent, subscriptions and salary add themselves, or remind you. See everything coming up, with card bills.
-- **Cards**: statement day, due date, what's left to pay and what you've spent since.
+- **Cards**: statement day, due date, what's left to pay and what you've spent since. Cards from the same bank can share one credit limit.
+- **Search**: by title, note, person, account, tag, attachment or amount. Put `-` before a word to leave it out. Filter by dates, amounts, and several categories, accounts, tags and people at once, and see the total.
 - **Goals**: save towards an amount by a date and see how much to put aside each month.
 - **Attachments**: photos and PDFs on an entry, each with a type like receipt, warranty or your own.
 - **Notifications**: budget warnings, bills and card due dates, in the app and on your phone.

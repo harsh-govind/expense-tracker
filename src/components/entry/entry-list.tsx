@@ -3,7 +3,11 @@ import Link from "next/link";
 import { IconTile } from "@/components/icon/icon-tile";
 import { formatDay } from "@/lib/date/date";
 import { formatMoney } from "@/lib/money/money";
-import type { EntryListProps, EntryView } from "@/types/entry/entry.types";
+import type {
+  EntryListProps,
+  EntryRowProps,
+  EntryView,
+} from "@/types/entry/entry.types";
 
 function groupByDay(entries: EntryView[]) {
   const days = new Map<string, EntryView[]>();
@@ -21,7 +25,62 @@ function groupByDay(entries: EntryView[]) {
   }));
 }
 
-export function EntryList({ entries, today }: EntryListProps) {
+function EntryRow({ entry, day }: EntryRowProps) {
+  return (
+    <li>
+      <Link
+        href={`/entries/${entry.id}`}
+        className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-muted"
+      >
+        <IconTile name={entry.icon} tone={entry.tone} />
+        <span className="grid min-w-0 flex-1">
+          <span className="truncate text-[15px] font-medium">
+            {entry.title}
+          </span>
+          <span className="truncate text-[13px] text-subtle">
+            {[
+              day,
+              entry.isRecord ? "Just a record" : "",
+              entry.detail,
+              ...entry.tags.map((tag) => `#${tag}`),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        </span>
+        <span className="grid shrink-0 justify-items-end">
+          <span
+            className={`text-[15px] font-medium tabular-nums ${entry.isRecord ? "text-subtle" : entry.type === "INCOME" ? "text-positive" : ""}`}
+          >
+            {entry.type === "INCOME" ? "+" : ""}
+            {formatMoney(entry.myShare)}
+          </span>
+          {entry.myShare === entry.amount ? null : (
+            <span className="text-[13px] text-subtle tabular-nums">
+              of {formatMoney(entry.amount)}
+            </span>
+          )}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+export function EntryList({ entries, today, isFlat }: EntryListProps) {
+  if (isFlat) {
+    return (
+      <ul className="-my-2">
+        {entries.map((entry) => (
+          <EntryRow
+            key={entry.id}
+            entry={entry}
+            day={formatDay(entry.date, today)}
+          />
+        ))}
+      </ul>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 gap-5">
       {groupByDay(entries).map(({ date, items, spent }) => (
@@ -34,41 +93,7 @@ export function EntryList({ entries, today }: EntryListProps) {
           </div>
           <ul className="mt-1">
             {items.map((entry) => (
-              <li key={entry.id}>
-                <Link
-                  href={`/entries/${entry.id}`}
-                  className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-muted"
-                >
-                  <IconTile name={entry.icon} tone={entry.tone} />
-                  <span className="grid min-w-0 flex-1">
-                    <span className="truncate text-[15px] font-medium">
-                      {entry.title}
-                    </span>
-                    <span className="truncate text-[13px] text-subtle">
-                      {[
-                        entry.isRecord ? "Just a record" : "",
-                        entry.detail,
-                        ...entry.tags.map((tag) => `#${tag}`),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  </span>
-                  <span className="grid shrink-0 justify-items-end">
-                    <span
-                      className={`text-[15px] font-medium tabular-nums ${entry.isRecord ? "text-subtle" : entry.type === "INCOME" ? "text-positive" : ""}`}
-                    >
-                      {entry.type === "INCOME" ? "+" : ""}
-                      {formatMoney(entry.myShare)}
-                    </span>
-                    {entry.myShare === entry.amount ? null : (
-                      <span className="text-[13px] text-subtle tabular-nums">
-                        of {formatMoney(entry.amount)}
-                      </span>
-                    )}
-                  </span>
-                </Link>
-              </li>
+              <EntryRow key={entry.id} entry={entry} />
             ))}
           </ul>
         </section>
