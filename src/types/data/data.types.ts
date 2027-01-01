@@ -68,3 +68,8 @@ export interface ImportReviewProps {
 export interface ExportRouteContext {
   params: Promise<{ format: string }>;
 }
+
+export interface PdfLine {
+  startsBlock?: boolean;
+  cells: { text: string; x: number }[];
+}
