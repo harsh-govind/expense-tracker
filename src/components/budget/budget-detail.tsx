@@ -7,6 +7,7 @@ import { useState } from "react";
 import { BudgetBar } from "@/components/budget/budget-bar";
 import { BudgetForm } from "@/components/budget/budget-form";
 import { EntryList } from "@/components/entry/entry-list";
+import { HistoryLink } from "@/components/history/history-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
@@ -215,6 +216,7 @@ export function BudgetDetail({
           </Button>
         </div>
       </Card>
+      <HistoryLink itemId={budget.id} />
       <Sheet
         title="Edit budget"
         isOpen={isEditing}

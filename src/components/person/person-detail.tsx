@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { HistoryLink } from "@/components/history/history-link";
 import { Icon } from "@/components/icon/icon";
 import { PageHeader } from "@/components/layout/page-header";
 import { PersonAvatar } from "@/components/person/person-avatar";
@@ -121,6 +122,7 @@ export function PersonDetail({
           />
         )}
       </Card>
+      <HistoryLink itemId={person.id} />
       <Sheet
         title={sheet === "settle" ? "Settle up" : "Edit person"}
         isOpen={sheet !== null}

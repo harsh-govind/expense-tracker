@@ -20,6 +20,15 @@ import { AUTH_ROUTES } from "@/constants/auth/auth.constants";
 import { authClient } from "@/lib/auth/auth-client";
 import type { SettingsProps } from "@/types/settings/settings.types";
 
+const LINKS = [
+  { label: "History", href: APP_ROUTES.history, icon: "history" },
+  {
+    label: "Connect Claude and other apps",
+    href: APP_ROUTES.connections,
+    icon: "plug",
+  },
+] as const;
+
 const THEMES = [
   { value: "system", label: "Auto" },
   { value: "light", label: "Light" },
@@ -107,14 +116,20 @@ export function SettingsView({
         </ul>
       </Card>
       <Card>
-        <Link
-          href={APP_ROUTES.connections}
-          className="-my-2 flex min-h-13 items-center gap-3 text-[15px] font-medium"
-        >
-          <Icon name="plug" />
-          <span className="flex-1">Connect Claude and other apps</span>
-          <Icon name="next" className="size-4 text-subtle" />
-        </Link>
+        <ul className="-my-2 divide-y">
+          {LINKS.map(({ label, href, icon }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className="flex min-h-13 items-center gap-3 text-[15px] font-medium"
+              >
+                <Icon name={icon} />
+                <span className="flex-1">{label}</span>
+                <Icon name="next" className="size-4 text-subtle" />
+              </Link>
+            </li>
+          ))}
+        </ul>
       </Card>
       <Card title="Theme">
         <Segmented

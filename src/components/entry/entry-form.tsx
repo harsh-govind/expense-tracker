@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { CategoryForm } from "@/components/category/category-form";
 import { SplitEditor } from "@/components/entry/split-editor";
 import { TagInput } from "@/components/entry/tag-input";
+import { HistoryLink } from "@/components/history/history-link";
 import { Icon } from "@/components/icon/icon";
 import { IconTile } from "@/components/icon/icon-tile";
 import { PageHeader } from "@/components/layout/page-header";
@@ -385,6 +386,7 @@ export function EntryForm({ entry, options }: EntryFormProps) {
             </Button>
           ) : null}
         </div>
+        {entry ? <HistoryLink itemId={entry.id} /> : null}
         <ConfirmDialog {...confirmation} />
       </Form>
       {type === "TRANSFER" ? null : (
