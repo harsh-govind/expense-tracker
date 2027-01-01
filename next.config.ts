@@ -24,6 +24,18 @@ const nextConfig: NextConfig = {
             destination: `${appUrl.origin}/:path*`,
             permanent: true,
           },
+          ...(appUrl.hostname.endsWith(".herokuapp.com")
+            ? []
+            : [
+                {
+                  source: "/:path*",
+                  has: [
+                    { type: "host" as const, value: ".+\\.herokuapp\\.com" },
+                  ],
+                  destination: `${appUrl.origin}/:path*`,
+                  permanent: false,
+                },
+              ]),
         ]
       : [];
   },
