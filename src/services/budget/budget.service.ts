@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
+import { APP_ROUTES } from "@/constants/app/app.constants";
 import { BUDGET_HISTORY_COUNT } from "@/constants/budget/budget.constants";
 import { getBudgetAlert, matchesBudget } from "@/lib/budget/budget-alert";
 import {
@@ -13,9 +14,11 @@ import { getBudgetEntryWhere } from "@/lib/budget/budget-where";
 import { prisma } from "@/lib/database/prisma";
 import { fromDateKey, toDateKey, todayKey } from "@/lib/date/date";
 import { parseIcon, parseTone } from "@/lib/icon/icon-input";
+import { formatMoney } from "@/lib/money/money";
 import { getAccounts } from "@/services/account/account.service";
 import { getCategories, getTags } from "@/services/category/category.service";
 import { track } from "@/services/history/history-recorder";
+import { defer, notify } from "@/services/notification/notification.service";
 import type { ActionResult, SaveResult } from "@/types/action/action.types";
 import type {
   BudgetFormOptions,
@@ -169,17 +172,37 @@ export async function getBudgetFormOptions(
 }
 
 export async function getBudgetAlerts(userId: string, entry: BudgetMatch) {
-  const budgets = await getBudgets(userId);
+  const budgets = (await getBudgets(userId)).filter(
+    (budget) =>
+      !budget.isPaused &&
+      budget.state === "active" &&
+      budget.current.status !== "ok" &&
+      matchesBudget(budget, entry),
+  );
 
-  return budgets
-    .filter(
-      (budget) =>
-        !budget.isPaused &&
-        budget.state === "active" &&
-        matchesBudget(budget, entry),
-    )
-    .map(getBudgetAlert)
-    .filter((alert) => alert !== null);
+  if (budgets.length) {
+    defer(() =>
+      Promise.all(
+        budgets.map(({ id, name, current }) =>
+          notify(userId, {
+            kind: "BUDGET",
+            key: `budget:${id}:${current.start}:${current.status}`,
+            title:
+              current.status === "over"
+                ? `${name} budget is over`
+                : `${name} budget is almost used up`,
+            body:
+              current.status === "over"
+                ? `${formatMoney(-current.left)} over ${formatMoney(current.available)}`
+                : `${formatMoney(current.left)} left of ${formatMoney(current.available)}`,
+            href: `${APP_ROUTES.budgets}/${id}`,
+          }),
+        ),
+      ),
+    );
+  }
+
+  return budgets.map(getBudgetAlert).filter((alert) => alert !== null);
 }
 
 async function writeBudget(

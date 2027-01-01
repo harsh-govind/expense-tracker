@@ -92,6 +92,10 @@ export function formatDate(key: string, options: Intl.DateTimeFormatOptions) {
   }).format(fromDateKey(key));
 }
 
+export function formatUpcoming(key: string, today: string) {
+  return key === addDays(today, 1) ? "Tomorrow" : formatDay(key, today);
+}
+
 export function formatMoment(time: string) {
   return momentFormat.format(new Date(time));
 }

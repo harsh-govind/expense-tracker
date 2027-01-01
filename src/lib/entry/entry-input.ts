@@ -10,10 +10,14 @@ import { parseDateKey } from "@/lib/date/date";
 import { parseAmount, parseId, parseText, toFields } from "@/lib/input/input";
 import { splitAmount } from "@/lib/split/split";
 import type { ParseResult } from "@/types/action/action.types";
-import type { EntryFilters, EntryInput } from "@/types/entry/entry.types";
+import type {
+  EntryFilters,
+  EntryInput,
+  EntryPrefill,
+} from "@/types/entry/entry.types";
 import type { SplitParticipant } from "@/types/split/split.types";
 
-function parseParticipants(value: unknown): SplitParticipant[] {
+export function parseParticipants(value: unknown): SplitParticipant[] {
   if (!Array.isArray(value)) {
     return [];
   }
@@ -129,5 +133,17 @@ export function parseEntryFilters(
     limit: Number.isInteger(limit)
       ? Math.min(Math.max(limit, ENTRY_PAGE_SIZE), ENTRY_MAX_RESULTS)
       : ENTRY_PAGE_SIZE,
+  };
+}
+
+export function parseEntryPrefill(
+  params: Record<string, string | string[] | undefined>,
+): EntryPrefill {
+  return {
+    type:
+      ENTRY_TYPES.find(({ value }) => value === params.type)?.value ??
+      "EXPENSE",
+    amount: parseAmount(Number(params.amount)),
+    toAccountId: parseId(params.to),
   };
 }

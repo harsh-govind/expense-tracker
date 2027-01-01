@@ -9,6 +9,7 @@ export const HISTORY_ACTIONS = {
 export const HISTORY_AREAS = {
   ENTRY: { label: "Entries", noun: "entry" },
   BUDGET: { label: "Budgets", noun: "budget" },
+  RECURRING: { label: "Recurring", noun: "recurring entry" },
   PERSON: { label: "People", noun: "person" },
   SETTLEMENT: { label: "Settlements", noun: "settlement" },
   ACCOUNT: { label: "Accounts", noun: "account" },

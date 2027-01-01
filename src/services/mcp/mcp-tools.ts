@@ -4,6 +4,7 @@ import { BUDGET_TOOLS } from "@/services/mcp/mcp-budget-tools";
 import { ENTRY_TOOLS } from "@/services/mcp/mcp-entry-tools";
 import { HISTORY_TOOLS } from "@/services/mcp/mcp-history-tools";
 import { OVERVIEW_TOOLS } from "@/services/mcp/mcp-overview-tools";
+import { RECURRING_TOOLS } from "@/services/mcp/mcp-recurring-tools";
 import {
   ACCOUNT_TOOLS,
   CATEGORY_TOOLS,
@@ -14,6 +15,7 @@ export const MCP_TOOLS = [
   ...OVERVIEW_TOOLS,
   ...HISTORY_TOOLS,
   ...ENTRY_TOOLS,
+  ...RECURRING_TOOLS,
   ...PERSON_TOOLS,
   ...BUDGET_TOOLS,
   ...ACCOUNT_TOOLS,

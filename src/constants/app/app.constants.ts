@@ -28,6 +28,8 @@ export const APP_ROUTES = {
   analytics: "/analytics",
   people: "/people",
   budgets: "/budgets",
+  recurring: "/recurring",
+  notifications: "/notifications",
   accounts: "/accounts",
   settings: "/settings",
   connections: "/connections",

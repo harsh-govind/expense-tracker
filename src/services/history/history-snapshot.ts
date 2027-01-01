@@ -6,6 +6,7 @@ import { ENTRY_TYPES } from "@/constants/entry/entry.constants";
 import { prisma } from "@/lib/database/prisma";
 import { formatDate, toDateKey } from "@/lib/date/date";
 import { formatMoney, toMoneyInput } from "@/lib/money/money";
+import type { RecurringTemplate } from "@/types/recurring/recurring.types";
 import type {
   HistoryArea,
   HistorySnapshot,
@@ -106,9 +107,15 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
     const budget = await prisma.budget.findFirst({
       where: { id, userId },
       include: {
-        categories: { select: { id: true, name: true }, orderBy: { name: "asc" } },
+        categories: {
+          select: { id: true, name: true },
+          orderBy: { name: "asc" },
+        },
         tags: { select: { name: true }, orderBy: { name: "asc" } },
-        accounts: { select: { id: true, name: true }, orderBy: { name: "asc" } },
+        accounts: {
+          select: { id: true, name: true },
+          orderBy: { name: "asc" },
+        },
         limits: { orderBy: { startsOn: "desc" } },
       },
     });
@@ -146,7 +153,9 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
             rollsOver: budget.rollsOver,
             alertAt: budget.alertAt,
             isPaused: budget.pausedAt !== null,
-            categoryIds: budget.categories.map(({ id: categoryId }) => categoryId),
+            categoryIds: budget.categories.map(
+              ({ id: categoryId }) => categoryId,
+            ),
             accountIds: budget.accounts.map(({ id: accountId }) => accountId),
             tags: budget.tags.map((tag) => tag.name),
             limits: budget.limits.map(({ startsOn, amount }) => ({
@@ -156,6 +165,75 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
           },
         }
       : null;
+  },
+  RECURRING: async (userId, id) => {
+    const recurring = await prisma.recurring.findFirst({
+      where: { id, userId },
+    });
+
+    if (!recurring) {
+      return null;
+    }
+
+    const template = recurring.template as unknown as RecurringTemplate;
+    const [account, toAccount, category] = await Promise.all([
+      template.accountId
+        ? prisma.moneyAccount.findFirst({
+            where: { id: template.accountId, userId },
+            select: { name: true },
+          })
+        : null,
+      template.toAccountId
+        ? prisma.moneyAccount.findFirst({
+            where: { id: template.toAccountId, userId },
+            select: { name: true },
+          })
+        : null,
+      template.categoryId
+        ? prisma.category.findFirst({
+            where: { id: template.categoryId, userId },
+            select: { name: true },
+          })
+        : null,
+    ]);
+
+    return {
+      title: recurring.title,
+      fields: [
+        ["Title", recurring.title],
+        ["Amount", formatMoney(template.amount)],
+        [
+          "Repeats",
+          BUDGET_PERIODS.find(({ value }) => value === recurring.period)
+            ?.label ?? recurring.period,
+        ],
+        ["Starts on", showDate(recurring.startsOn)],
+        ["Ends on", showDate(recurring.endsOn)],
+        ["Next on", showDate(recurring.nextOn)],
+        ["Category", category?.name ?? null],
+        ["Account", account?.name ?? null],
+        ["To", toAccount?.name ?? null],
+        ["Adds itself", recurring.isAutomatic ? "On" : "Off"],
+        [
+          "Reminder",
+          recurring.remindDays === null
+            ? null
+            : `${recurring.remindDays} days before`,
+        ],
+        ["Status", recurring.pausedAt ? "Paused" : "Running"],
+      ],
+      data: {
+        title: recurring.title,
+        template: recurring.template,
+        period: recurring.period,
+        startsOn: toDateKey(recurring.startsOn),
+        endsOn: recurring.endsOn ? toDateKey(recurring.endsOn) : null,
+        nextOn: recurring.nextOn ? toDateKey(recurring.nextOn) : null,
+        isAutomatic: recurring.isAutomatic,
+        remindDays: recurring.remindDays,
+        isPaused: recurring.pausedAt !== null,
+      },
+    };
   },
   PERSON: async (userId, id) => {
     const person = await prisma.person.findFirst({ where: { id, userId } });
@@ -229,6 +307,8 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
                   ),
             ],
             ["Credit limit", showMoney(account.creditLimit)],
+            ["Statement day", account.statementDay?.toString() ?? null],
+            ["Due day", account.dueDay?.toString() ?? null],
             ["Last 4 digits", account.lastFour],
             ["Bank account", account.linkedAccount?.name ?? null],
             ["Color", account.tone],
@@ -242,6 +322,8 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
             openingBalance: Number(account.openingBalance),
             creditLimit:
               account.creditLimit === null ? null : Number(account.creditLimit),
+            statementDay: account.statementDay,
+            dueDay: account.dueDay,
             linkedAccountId: account.linkedAccountId,
             isArchived: account.archivedAt !== null,
           },

@@ -18,6 +18,7 @@ import type {
   EntryFilters,
   EntryFormOptions,
   EntryInput,
+  EntryOrigin,
   EntryView,
 } from "@/types/entry/entry.types";
 
@@ -191,7 +192,7 @@ export async function getEntryFormOptions(
   };
 }
 
-async function findMissingReference(userId: string, input: EntryInput) {
+export async function findMissingReference(userId: string, input: EntryInput) {
   const accountIds = [input.accountId, input.toAccountId].filter(
     (id) => id !== null,
   );
@@ -234,6 +235,7 @@ async function writeEntry(
   userId: string,
   id: string | null,
   input: EntryInput,
+  origin?: EntryOrigin,
 ): Promise<SaveResult> {
   const { isMissing, category, toAccount } = await findMissingReference(
     userId,
@@ -274,6 +276,8 @@ async function writeEntry(
       data: {
         ...data,
         userId,
+        recurringId: origin?.recurringId,
+        recurringOn: origin ? fromDateKey(origin.date) : undefined,
         shares: { createMany: { data: shares } },
         tags: { connectOrCreate: tagLinks },
       },
@@ -307,8 +311,11 @@ export function saveEntry(
   userId: string,
   id: string | null,
   input: EntryInput,
+  origin?: EntryOrigin,
 ): Promise<SaveResult> {
-  return track(userId, "ENTRY", id, () => writeEntry(userId, id, input));
+  return track(userId, "ENTRY", id, () =>
+    writeEntry(userId, id, input, origin),
+  );
 }
 
 export function removeEntry(userId: string, id: string): Promise<ActionResult> {

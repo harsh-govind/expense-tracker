@@ -20,6 +20,16 @@ export function runAsConnectedApp<Result>(
   );
 }
 
+export function runAsSource<Result>(
+  source: string,
+  run: () => Promise<Result>,
+) {
+  return connectedApp.run(
+    { source, clientId: null, device: null, ipAddress: null },
+    run,
+  );
+}
+
 export async function getHistoryActor(): Promise<HistoryActor> {
   const app = connectedApp.getStore();
 

@@ -11,6 +11,7 @@ export const TAB_ITEMS: NavItem[] = [
 export const SIDEBAR_ITEMS: NavItem[] = [
   ...TAB_ITEMS,
   { label: "Budgets", href: APP_ROUTES.budgets, icon: "budget" },
+  { label: "Recurring", href: APP_ROUTES.recurring, icon: "repeat" },
   { label: "Accounts", href: APP_ROUTES.accounts, icon: "wallet" },
   { label: "Categories", href: APP_ROUTES.categories, icon: "other" },
   { label: "History", href: APP_ROUTES.history, icon: "history" },

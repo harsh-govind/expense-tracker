@@ -80,6 +80,8 @@ export const getAccounts = cache(
       openingBalance: Number(account.openingBalance),
       creditLimit:
         account.creditLimit === null ? null : Number(account.creditLimit),
+      statementDay: account.statementDay,
+      dueDay: account.dueDay,
       linkedAccountId: account.linkedAccountId,
       balance: balances.get(owners.get(account.id) ?? account.id) ?? 0,
       isArchived: account.archivedAt !== null,

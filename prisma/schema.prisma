@@ -8,28 +8,31 @@ datasource db {
 }
 
 model User {
-  id                 String              @id
-  name               String
-  email              String
-  emailVerified      Boolean             @default(false)
-  image              String?
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
-  sessions           Session[]
-  accounts           Account[]
-  moneyAccounts      MoneyAccount[]
-  categories         Category[]
-  tags               Tag[]
-  people             Person[]
-  entries            Entry[]
-  settlements        Settlement[]
-  budgets            Budget[]
-  oauthClients       OauthClient[]
-  oauthRefreshTokens OauthRefreshToken[]
-  oauthAccessTokens  OauthAccessToken[]
-  oauthConsents      OauthConsent[]
-  mcpLogs            McpLog[]
-  historyEvents      HistoryEvent[]
+  id                   String                @id
+  name                 String
+  email                String
+  emailVerified        Boolean               @default(false)
+  image                String?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  sessions             Session[]
+  accounts             Account[]
+  moneyAccounts        MoneyAccount[]
+  categories           Category[]
+  tags                 Tag[]
+  people               Person[]
+  entries              Entry[]
+  settlements          Settlement[]
+  budgets              Budget[]
+  oauthClients         OauthClient[]
+  oauthRefreshTokens   OauthRefreshToken[]
+  oauthAccessTokens    OauthAccessToken[]
+  oauthConsents        OauthConsent[]
+  mcpLogs              McpLog[]
+  historyEvents        HistoryEvent[]
+  recurring            Recurring[]
+  notifications        Notification[]
+  notificationSettings NotificationSettings?
 
   @@unique([email])
   @@map("user")
@@ -139,6 +142,8 @@ model MoneyAccount {
   lastFour        String?
   openingBalance  BigInt           @default(0)
   creditLimit     BigInt?
+  statementDay    Int?
+  dueDay          Int?
   linkedAccountId String?
   linkedAccount   MoneyAccount?    @relation("LinkedAccount", fields: [linkedAccountId], references: [id], onDelete: Restrict)
   debitCards      MoneyAccount[]   @relation("LinkedAccount")
@@ -220,9 +225,13 @@ model Entry {
   splitMode   SplitMode?
   shares      EntryShare[]
   tags        Tag[]
+  recurringId String?
+  recurring   Recurring?    @relation(fields: [recurringId], references: [id], onDelete: SetNull)
+  recurringOn DateTime?     @db.Date
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
+  @@unique([recurringId, recurringOn])
   @@index([userId, date(sort: Desc), createdAt(sort: Desc)])
   @@index([accountId])
   @@index([toAccountId])
@@ -521,4 +530,60 @@ model HistoryEvent {
   @@index([userId, createdAt(sort: Desc)])
   @@index([userId, itemId])
   @@map("history_event")
+}
+
+model Recurring {
+  id          String       @id @default(uuid(7))
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  template    Json
+  period      BudgetPeriod
+  startsOn    DateTime     @db.Date
+  endsOn      DateTime?    @db.Date
+  nextOn      DateTime?    @db.Date
+  isAutomatic Boolean      @default(true)
+  remindDays  Int?
+  pausedAt    DateTime?
+  lastError   String?
+  entries     Entry[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([userId])
+  @@index([nextOn])
+  @@map("recurring")
+}
+
+enum NotificationKind {
+  BUDGET
+  BILL
+  CARD
+}
+
+model Notification {
+  id        String           @id @default(uuid(7))
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      NotificationKind
+  key       String
+  title     String
+  body      String
+  href      String
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@unique([userId, key])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("notification")
+}
+
+model NotificationSettings {
+  userId  String  @id
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  budgets Boolean @default(true)
+  bills   Boolean @default(true)
+  cards   Boolean @default(true)
+
+  @@map("notification_settings")
 }

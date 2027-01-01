@@ -80,9 +80,9 @@ const fields = {
   split: splitSchema.nullable().optional(),
 };
 
-const entrySchema = z.strictObject(fields);
+export const entrySchema = z.strictObject(fields);
 
-function describeEntry(entry: EntryDraft, options: EntryFormOptions) {
+export function describeEntry(entry: EntryDraft, options: EntryFormOptions) {
   const nameOf = (items: { id: string; name: string }[], id: string | null) =>
     items.find((item) => item.id === id)?.name ?? null;
 
@@ -110,12 +110,11 @@ function describeEntry(entry: EntryDraft, options: EntryFormOptions) {
   };
 }
 
-async function writeEntry(
-  userId: string,
+export function buildEntryFields(
   entry: EntryDraft | null,
   input: z.infer<typeof entrySchema>,
+  options: EntryFormOptions,
 ) {
-  const options = await getEntryFormOptions(userId, entry);
   const { accounts, categories, people } = options;
   const type = input.type ?? entry?.type ?? "EXPENSE";
   const { split } = input;
@@ -126,45 +125,54 @@ async function writeEntry(
       : pick(people, reference, "person").id;
   }
 
-  const value = unwrap(
-    parseEntryInput({
-      type,
-      amount: input.amount ? toPaise(input.amount) : entry?.amount,
-      title: input.title ?? entry?.title,
-      description: input.note ?? entry?.description,
-      date: input.date ?? entry?.date ?? options.today,
-      accountId: input.account
-        ? pick(accounts, input.account, "account").id
-        : (entry?.accountId ?? options.defaultAccountId),
-      toAccountId: input.to_account
-        ? pick(accounts, input.to_account, "account").id
-        : entry?.toAccountId,
-      categoryId: input.category
-        ? pick(
-            categories.filter((category) => category.type === type),
-            input.category,
-            `${type.toLowerCase()} category`,
-          ).id
-        : input.category === null || (entry && entry.type !== type)
-          ? null
-          : entry?.categoryId,
-      tags: input.tags ?? entry?.tags,
-      paidById: split
-        ? personId(split.paid_by)
-        : split === null
-          ? null
-          : entry?.paidById,
-      splitMode: split ? split.mode : split === null ? null : entry?.splitMode,
-      participants: split
-        ? split.people.map(({ person, value: share = 0 }) => ({
-            personId: personId(person),
-            value: toPaise(share),
-          }))
-        : split === null
-          ? []
-          : entry?.participants,
-    }),
-  ).value;
+  return {
+    type,
+    amount: input.amount ? toPaise(input.amount) : entry?.amount,
+    title: input.title ?? entry?.title,
+    description: input.note ?? entry?.description,
+    date: input.date ?? entry?.date ?? options.today,
+    accountId: input.account
+      ? pick(accounts, input.account, "account").id
+      : (entry?.accountId ?? options.defaultAccountId),
+    toAccountId: input.to_account
+      ? pick(accounts, input.to_account, "account").id
+      : entry?.toAccountId,
+    categoryId: input.category
+      ? pick(
+          categories.filter((category) => category.type === type),
+          input.category,
+          `${type.toLowerCase()} category`,
+        ).id
+      : input.category === null || (entry && entry.type !== type)
+        ? null
+        : entry?.categoryId,
+    tags: input.tags ?? entry?.tags,
+    paidById: split
+      ? personId(split.paid_by)
+      : split === null
+        ? null
+        : entry?.paidById,
+    splitMode: split ? split.mode : split === null ? null : entry?.splitMode,
+    participants: split
+      ? split.people.map(({ person, value: share = 0 }) => ({
+          personId: personId(person),
+          value: toPaise(share),
+        }))
+      : split === null
+        ? []
+        : entry?.participants,
+  };
+}
+
+async function writeEntry(
+  userId: string,
+  entry: EntryDraft | null,
+  input: z.infer<typeof entrySchema>,
+) {
+  const options = await getEntryFormOptions(userId, entry);
+  const { value } = unwrap(
+    parseEntryInput(buildEntryFields(entry, input, options)),
+  );
   const { id } = unwrap(await saveEntry(userId, entry?.id ?? null, value));
   const [saved, warnings] = await Promise.all([
     getEntryDraft(userId, id),

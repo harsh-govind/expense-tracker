@@ -3,6 +3,7 @@ import type { ActionResult } from "@/types/action/action.types";
 import type { CategoryView, TagView } from "@/types/category/category.types";
 import type { IconName } from "@/types/icon/icon.types";
 import type { ToneName } from "@/types/icon/tone.types";
+import type { RecurringView } from "@/types/recurring/recurring.types";
 import type { PersonView } from "@/types/person/person.types";
 import type {
   SplitModeName,
@@ -25,6 +26,17 @@ export interface EntryInput {
   splitMode: SplitModeName | null;
   shares: SplitShare[];
   tags: string[];
+}
+
+export interface EntryOrigin {
+  recurringId: string;
+  date: string;
+}
+
+export interface EntryPrefill {
+  type: EntryTypeName;
+  amount: number | null;
+  toAccountId: string | null;
 }
 
 export type SaveEntryResult =
@@ -84,6 +96,9 @@ export interface EntryFormOptions {
 export interface EntryFormProps {
   entry: EntryDraft | null;
   options: EntryFormOptions;
+  prefill?: EntryPrefill;
+  recurring?: RecurringView;
+  isRecurring?: boolean;
 }
 
 export interface SplitEditorProps {

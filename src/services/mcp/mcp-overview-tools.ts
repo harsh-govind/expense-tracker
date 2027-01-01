@@ -8,6 +8,7 @@ import { parseAnalyticsPeriod } from "@/lib/analytics/analytics-period";
 import { addMonths, todayKey } from "@/lib/date/date";
 import { defineTool, toRupees } from "@/lib/mcp/mcp-tool";
 import { getAccounts } from "@/services/account/account.service";
+import { getCardCycles } from "@/services/account/card.service";
 import { getAnalytics, getSpent } from "@/services/analytics/analytics.service";
 import { getBudgets } from "@/services/budget/budget.service";
 import { getCategories, getTags } from "@/services/category/category.service";
@@ -31,7 +32,7 @@ export const OVERVIEW_TOOLS = [
     run: async (userId) => {
       const today = todayKey();
       const month = today.slice(0, 7);
-      const [accounts, categories, tags, people, budgets, spent] =
+      const [accounts, categories, tags, people, budgets, spent, cards] =
         await Promise.all([
           getAccounts(userId),
           getCategories(userId),
@@ -39,6 +40,7 @@ export const OVERVIEW_TOOLS = [
           getPeople(userId),
           getBudgets(userId),
           getSpent(userId, `${month}-01`, `${addMonths(month, 1)}-01`),
+          getCardCycles(userId, today),
         ]);
 
       return {
@@ -58,6 +60,14 @@ export const OVERVIEW_TOOLS = [
             accounts.find(({ id }) => id === account.linkedAccountId)?.name ??
             null,
           archived: account.isArchived,
+        })),
+        card_bills: cards.map((card) => ({
+          card: card.name,
+          statement_on: card.statementOn,
+          due_on: card.dueOn,
+          statement_amount: toRupees(card.statementDue),
+          left_to_pay: toRupees(card.remaining),
+          spent_since_statement: toRupees(card.spentSince),
         })),
         categories: categories.map(({ id, name, type, icon, tone }) => ({
           id,

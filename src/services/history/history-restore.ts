@@ -17,12 +17,7 @@ type Restorer<Data> = (
 interface EntryData
   extends Pick<
     Prisma.EntryUncheckedCreateInput,
-    | "type"
-    | "title"
-    | "description"
-    | "amount"
-    | "myShare"
-    | "splitMode"
+    "type" | "title" | "description" | "amount" | "myShare" | "splitMode"
   > {
   date: string;
   accountId: string | null;
@@ -51,6 +46,17 @@ interface BudgetData
   limits: { startsOn: string; amount: number }[];
 }
 
+interface RecurringData
+  extends Pick<
+    Prisma.RecurringUncheckedCreateInput,
+    "title" | "template" | "period" | "isAutomatic" | "remindDays"
+  > {
+  startsOn: string;
+  endsOn: string | null;
+  nextOn: string | null;
+  isPaused: boolean;
+}
+
 interface PersonData {
   name: string;
   tone: string;
@@ -75,6 +81,8 @@ interface AccountData
     | "lastFour"
     | "openingBalance"
     | "creditLimit"
+    | "statementDay"
+    | "dueDay"
   > {
   linkedAccountId: string | null;
   isArchived: boolean;
@@ -220,6 +228,24 @@ const restoreBudget: Restorer<BudgetData> = async (userId, id, data) => {
   return DONE;
 };
 
+const restoreRecurring: Restorer<RecurringData> = async (userId, id, data) => {
+  const { isPaused, startsOn, endsOn, nextOn, ...fields } = data;
+  const values = {
+    ...fields,
+    startsOn: fromDateKey(startsOn),
+    endsOn: endsOn ? fromDateKey(endsOn) : null,
+    nextOn: nextOn ? fromDateKey(nextOn) : null,
+    pausedAt: isPaused ? new Date() : null,
+    lastError: null,
+  };
+  await prisma.recurring.upsert({
+    where: { id, userId },
+    create: { ...values, id, userId },
+    update: values,
+  });
+  return DONE;
+};
+
 const restorePerson: Restorer<PersonData> = async (userId, id, data) => {
   await prisma.person.upsert({
     where: { id, userId },
@@ -234,11 +260,9 @@ const restoreSettlement: Restorer<SettlementData> = async (
   id,
   data,
 ) => {
-  const missing = await findMissing(
-    userId,
-    toIds([data.accountId]),
-    [data.personId],
-  );
+  const missing = await findMissing(userId, toIds([data.accountId]), [
+    data.personId,
+  ]);
 
   if (!missing.ok) {
     return missing;
@@ -307,12 +331,10 @@ const restoreTag: Restorer<TagData> = async (userId, id, data) => {
   return DONE;
 };
 
-const RESTORERS: Record<
-  Exclude<HistoryArea, "ACCESS">,
-  Restorer<never>
-> = {
+const RESTORERS: Record<Exclude<HistoryArea, "ACCESS">, Restorer<never>> = {
   ENTRY: restoreEntry,
   BUDGET: restoreBudget,
+  RECURRING: restoreRecurring,
   PERSON: restorePerson,
   SETTLEMENT: restoreSettlement,
   ACCOUNT: restoreAccount,

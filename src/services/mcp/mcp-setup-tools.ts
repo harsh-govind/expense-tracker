@@ -61,6 +61,8 @@ const toneSchema = z.enum(TONES);
 
 const categoryTypeSchema = z.enum(["EXPENSE", "INCOME"]);
 
+const daySchema = z.int().min(1).max(31);
+
 const accountFields = {
   starting_balance: balanceSchema
     .optional()
@@ -72,6 +74,12 @@ const accountFields = {
     .regex(/^\d{4}$/)
     .optional(),
   credit_limit: amountSchema.optional().describe("Only for credit cards"),
+  statement_day: daySchema
+    .optional()
+    .describe("Only for credit cards: the day of the month the bill closes"),
+  due_day: daySchema
+    .optional()
+    .describe("Only for credit cards: the day of the month the bill is due"),
   bank_account: referenceSchema
     .optional()
     .describe("Only for debit cards: the bank account it spends from"),
@@ -114,6 +122,8 @@ export const ACCOUNT_TOOLS = [
           lastFour: input.last_four,
           openingBalance: input.type === "CREDIT_CARD" ? 0 - opening : opening,
           creditLimit: input.credit_limit ? toPaise(input.credit_limit) : null,
+          statementDay: input.statement_day,
+          dueDay: input.due_day,
           linkedAccountId: input.bank_account
             ? pick(accounts, input.bank_account, "account").id
             : null,
@@ -150,6 +160,8 @@ export const ACCOUNT_TOOLS = [
           creditLimit: input.credit_limit
             ? toPaise(input.credit_limit)
             : account.creditLimit,
+          statementDay: input.statement_day ?? account.statementDay,
+          dueDay: input.due_day ?? account.dueDay,
           linkedAccountId: input.bank_account
             ? pick(accounts, input.bank_account, "account").id
             : account.linkedAccountId,

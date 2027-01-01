@@ -128,6 +128,13 @@ export const INTERFACE_ICONS = {
   down: { line: "M5 9l7 7 7-7" },
   next: { line: "M9 5l7 7-7 7" },
   search: { line: "M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14zM16 16l4 4" },
+  bell: {
+    tint: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z",
+    line: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4",
+  },
+  repeat: {
+    line: "M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3",
+  },
   history: {
     line: "M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4M12 8v4.5l3 2",
   },
