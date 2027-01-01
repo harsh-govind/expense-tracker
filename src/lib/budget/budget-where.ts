@@ -12,6 +12,7 @@ export function getBudgetEntryWhere(
   return {
     userId,
     type: "EXPENSE",
+    isRecord: false,
     date: { gte: fromDateKey(start), lt: fromDateKey(end) },
     categoryId: categoryIds.length ? { in: categoryIds } : undefined,
     accountId: accountIds.length ? { in: accountIds } : undefined,

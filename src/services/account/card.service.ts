@@ -34,7 +34,13 @@ export async function getCardCycles(
         Number(
           (
             await prisma.entry.aggregate({
-              where: { ...where, userId, date, type: { in: types } },
+              where: {
+                ...where,
+                userId,
+                date,
+                isRecord: false,
+                type: { in: types },
+              },
               _sum: { amount: true },
             })
           )._sum.amount ?? 0,

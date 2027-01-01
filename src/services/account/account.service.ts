@@ -19,12 +19,12 @@ export const getAccounts = cache(
       }),
       prisma.entry.groupBy({
         by: ["accountId", "type"],
-        where: { userId, accountId: { not: null } },
+        where: { userId, accountId: { not: null }, isRecord: false },
         _sum: { amount: true },
       }),
       prisma.entry.groupBy({
         by: ["toAccountId"],
-        where: { userId, toAccountId: { not: null } },
+        where: { userId, toAccountId: { not: null }, isRecord: false },
         _sum: { amount: true },
       }),
       prisma.settlement.groupBy({

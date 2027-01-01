@@ -78,6 +78,7 @@ export interface BudgetView extends BudgetInput {
 }
 
 export interface BudgetMatch {
+  isRecord: boolean;
   date: string;
   categoryId: string | null;
   accountId: string | null;

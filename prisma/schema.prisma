@@ -218,6 +218,7 @@ model Entry {
   description String        @default("")
   amount      BigInt
   myShare     BigInt
+  isRecord    Boolean       @default(false)
   date        DateTime      @db.Date
   accountId   String?
   account     MoneyAccount? @relation("EntryAccount", fields: [accountId], references: [id], onDelete: Restrict)

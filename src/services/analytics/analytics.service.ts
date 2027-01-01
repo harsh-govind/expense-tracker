@@ -45,7 +45,11 @@ function toPoint(key: string): Omit<BarPoint, "value"> {
       }
     : {
         key,
-        label: formatDate(key, { weekday: "short", day: "numeric", month: "short" }),
+        label: formatDate(key, {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+        }),
         axisLabel: String(Number(key.slice(8))),
       };
 }
@@ -55,6 +59,7 @@ export async function getSpent(userId: string, start: string, end: string) {
     where: {
       userId,
       type: "EXPENSE",
+      isRecord: false,
       date: { gte: fromDateKey(start), lt: fromDateKey(end) },
     },
     _sum: { myShare: true },
@@ -68,46 +73,59 @@ export async function getAnalytics(
 ): Promise<AnalyticsView> {
   const { range, start, end, value, previousStart, previousEnd } = period;
   const dates = { gte: fromDateKey(start), lt: fromDateKey(end) };
-  const spending = { userId, type: "EXPENSE", date: dates } as const;
+  const spending = {
+    userId,
+    type: "EXPENSE",
+    isRecord: false,
+    date: dates,
+  } as const;
   const flowKeys =
     range === "year"
       ? getTrendKeys(period)
       : Array.from({ length: FLOW_MONTHS }, (_, index) =>
           addMonths(value, index - FLOW_MONTHS + 1),
         );
-  const [days, previousSpent, byCategory, byAccount, tags, categories, accounts] =
-    await Promise.all([
-      prisma.entry.groupBy({
-        by: ["date", "type"],
-        where: {
-          userId,
-          type: { in: ["EXPENSE", "INCOME"] },
-          date: { gte: fromDateKey(`${flowKeys[0]}-01`), lt: dates.lt },
-        },
-        _sum: { myShare: true },
-      }),
-      getSpent(userId, previousStart, previousEnd),
-      prisma.entry.groupBy({
-        by: ["categoryId"],
-        where: spending,
-        _sum: { myShare: true },
-      }),
-      prisma.entry.groupBy({
-        by: ["accountId"],
-        where: { ...spending, accountId: { not: null } },
-        _sum: { myShare: true },
-      }),
-      prisma.tag.findMany({
-        where: { userId, entries: { some: spending } },
-        select: {
-          id: true,
-          name: true,
-          entries: { where: spending, select: { myShare: true } },
-        },
-      }),
-      prisma.category.findMany({ where: { userId } }),
-      prisma.moneyAccount.findMany({ where: { userId } }),
-    ]);
+  const [
+    days,
+    previousSpent,
+    byCategory,
+    byAccount,
+    tags,
+    categories,
+    accounts,
+  ] = await Promise.all([
+    prisma.entry.groupBy({
+      by: ["date", "type"],
+      where: {
+        userId,
+        type: { in: ["EXPENSE", "INCOME"] },
+        isRecord: false,
+        date: { gte: fromDateKey(`${flowKeys[0]}-01`), lt: dates.lt },
+      },
+      _sum: { myShare: true },
+    }),
+    getSpent(userId, previousStart, previousEnd),
+    prisma.entry.groupBy({
+      by: ["categoryId"],
+      where: spending,
+      _sum: { myShare: true },
+    }),
+    prisma.entry.groupBy({
+      by: ["accountId"],
+      where: { ...spending, accountId: { not: null } },
+      _sum: { myShare: true },
+    }),
+    prisma.tag.findMany({
+      where: { userId, entries: { some: spending } },
+      select: {
+        id: true,
+        name: true,
+        entries: { where: spending, select: { myShare: true } },
+      },
+    }),
+    prisma.category.findMany({ where: { userId } }),
+    prisma.moneyAccount.findMany({ where: { userId } }),
+  ]);
   const spentByKey = new Map<string, number>();
   const incomeByKey = new Map<string, number>();
 

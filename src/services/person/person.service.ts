@@ -22,12 +22,15 @@ export async function getPeople(userId: string): Promise<PersonView[]> {
     prisma.person.findMany({ where: { userId }, orderBy: { name: "asc" } }),
     prisma.entryShare.groupBy({
       by: ["personId"],
-      where: { personId: { not: null }, entry: { userId, paidById: null } },
+      where: {
+        personId: { not: null },
+        entry: { userId, paidById: null, isRecord: false },
+      },
       _sum: { amount: true },
     }),
     prisma.entry.groupBy({
       by: ["paidById"],
-      where: { userId, paidById: { not: null } },
+      where: { userId, paidById: { not: null }, isRecord: false },
       _sum: { myShare: true },
     }),
     prisma.settlement.groupBy({
@@ -73,6 +76,7 @@ export async function getPersonHistory(
     prisma.entry.findMany({
       where: {
         userId,
+        isRecord: false,
         OR: [
           { paidById: personId },
           { paidById: null, shares: { some: { personId } } },

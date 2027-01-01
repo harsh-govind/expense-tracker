@@ -21,6 +21,7 @@ export interface EntryInput {
   type: EntryTypeName;
   title: string;
   description: string;
+  isRecord: boolean;
   amount: number;
   date: string;
   accountId: string | null;
@@ -54,6 +55,7 @@ export interface EntryView {
   title: string;
   icon: IconName;
   tone: ToneName;
+  isRecord: boolean;
   amount: number;
   myShare: number;
   date: string;
@@ -66,6 +68,7 @@ export interface EntryDraft {
   type: EntryTypeName;
   title: string;
   description: string;
+  isRecord: boolean;
   amount: number;
   date: string;
   accountId: string | null;
@@ -84,6 +87,7 @@ export interface EntryFilters {
   accountId: string | null;
   categoryId: string | null;
   tagId: string | null;
+  isRecord: boolean | null;
   month: string | null;
   from?: string;
   to?: string;

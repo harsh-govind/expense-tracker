@@ -84,6 +84,7 @@ export function parseEntryInput(input: unknown): ParseResult<EntryInput> {
     amount,
     date,
     paidById,
+    isRecord: fields.isRecord === true,
     title: parseText(fields.title, ENTRY_LIMITS.title),
     description: parseText(fields.description, ENTRY_LIMITS.description),
     accountId: paidById ? null : parseId(fields.accountId),
@@ -146,6 +147,8 @@ export function parseEntryFilters(
     accountId: parseId(params.account),
     categoryId: parseId(params.category),
     tagId: parseId(params.tag),
+    isRecord:
+      params.record === "only" ? true : params.record === "none" ? false : null,
     month: parseDateKey(`${month}-01`) ? month : null,
     limit: Number.isInteger(limit)
       ? Math.min(Math.max(limit, ENTRY_PAGE_SIZE), ENTRY_MAX_RESULTS)

@@ -64,6 +64,7 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
             ],
             ["Amount", showMoney(entry.amount)],
             ["Date", showDate(entry.date)],
+            ["Just a record", entry.isRecord ? "Yes" : null],
             ["Category", entry.category?.name ?? null],
             [
               entry.type === "TRANSFER" ? "From" : "Account",
@@ -95,6 +96,7 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
             description: entry.description,
             amount: Number(entry.amount),
             myShare: Number(entry.myShare),
+            isRecord: entry.isRecord,
             date: toDateKey(entry.date),
             accountId: entry.accountId,
             toAccountId: entry.toAccountId,

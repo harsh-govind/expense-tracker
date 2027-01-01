@@ -19,7 +19,13 @@ type Restorer<Data> = (
 interface EntryData
   extends Pick<
     Prisma.EntryUncheckedCreateInput,
-    "type" | "title" | "description" | "amount" | "myShare" | "splitMode"
+    | "type"
+    | "title"
+    | "description"
+    | "amount"
+    | "myShare"
+    | "isRecord"
+    | "splitMode"
   > {
   date: string;
   accountId: string | null;

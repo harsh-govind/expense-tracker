@@ -172,6 +172,10 @@ export async function getBudgetFormOptions(
 }
 
 export async function getBudgetAlerts(userId: string, entry: BudgetMatch) {
+  if (entry.isRecord) {
+    return [];
+  }
+
   const budgets = (await getBudgets(userId)).filter(
     (budget) =>
       !budget.isPaused &&

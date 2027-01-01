@@ -7,9 +7,10 @@ import { getBudgetEntryWhere } from "@/lib/budget/budget-where";
 import { prisma } from "@/lib/database/prisma";
 import { addMonths, fromDateKey, toDateKey, todayKey } from "@/lib/date/date";
 import { parseIcon, parseTone } from "@/lib/icon/icon-input";
+import { formatMoney } from "@/lib/money/money";
 import { getAccounts } from "@/services/account/account.service";
 import { getCategories, getTags } from "@/services/category/category.service";
-import { track } from "@/services/history/history-recorder";
+import { recordEvent, track } from "@/services/history/history-recorder";
 import { canStoreAttachments } from "@/services/attachment/attachment-storage";
 import { setEntryAttachments } from "@/services/attachment/attachment.service";
 import { getPeople } from "@/services/person/person.service";
@@ -54,6 +55,7 @@ function toEntryView(entry: EntryRow): EntryView {
         ? "transfer"
         : (parseIcon(entry.category?.icon) ?? "other"),
     tone: parseTone(entry.category?.tone),
+    isRecord: entry.isRecord,
     amount: Number(entry.amount),
     myShare: Number(entry.myShare),
     date: toDateKey(entry.date),
@@ -82,6 +84,7 @@ export async function listEntries(userId: string, filters: EntryFilters) {
     userId,
     type: filters.type ?? undefined,
     categoryId: filters.categoryId ?? undefined,
+    isRecord: filters.isRecord ?? undefined,
     tags: filters.tagId ? { some: { id: filters.tagId } } : undefined,
     date: filters.month
       ? {
@@ -152,6 +155,7 @@ export async function getEntryDraft(
     type: entry.type,
     title: entry.title,
     description: entry.description,
+    isRecord: entry.isRecord,
     amount: Number(entry.amount),
     date: toDateKey(entry.date),
     accountId: entry.accountId,
@@ -181,6 +185,7 @@ export async function getEntryFormOptions(
       where: {
         userId,
         type: "EXPENSE",
+        isRecord: false,
         account: { is: { archivedAt: null } },
       },
       orderBy: { createdAt: "desc" },
@@ -342,4 +347,43 @@ export function saveEntry(
 
 export function removeEntry(userId: string, id: string): Promise<ActionResult> {
   return track(userId, "ENTRY", id, () => deleteEntry(userId, id));
+}
+
+export async function markEntries(
+  userId: string,
+  ids: string[],
+  isRecord: boolean,
+) {
+  const entries = await prisma.entry.findMany({
+    where: { userId, id: { in: ids }, isRecord: !isRecord },
+    select: { id: true, title: true, amount: true, date: true },
+    orderBy: { date: "asc" },
+  });
+
+  if (!entries.length) {
+    return 0;
+  }
+
+  const lines = entries.map(
+    ({ title, amount, date }) =>
+      `${toDateKey(date)}  ${formatMoney(Number(amount))}  ${title}`,
+  );
+  await prisma.entry.updateMany({
+    where: { userId, id: { in: entries.map(({ id }) => id) } },
+    data: { isRecord },
+  });
+  await recordEvent(userId, {
+    action: "UPDATE",
+    area: "ENTRY",
+    itemId: null,
+    title: `group of ${entries.length}`,
+    changes: [
+      {
+        field: "Just a record",
+        before: isRecord ? null : lines,
+        after: isRecord ? lines : null,
+      },
+    ],
+  });
+  return entries.length;
 }
