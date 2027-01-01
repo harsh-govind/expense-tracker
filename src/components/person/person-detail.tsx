@@ -10,6 +10,7 @@ import { PersonForm } from "@/components/person/person-form";
 import { SettleForm } from "@/components/person/settle-form";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Sheet } from "@/components/ui/sheet";
 import { APP_ROUTES } from "@/constants/app/app.constants";
 import { useAction } from "@/hooks/ui/use-action";
@@ -27,7 +28,7 @@ export function PersonDetail({
   accounts,
   today,
 }: PersonDetailProps) {
-  const { isPending, run } = useAction();
+  const { isPending, run, confirmation } = useAction();
   const [sheet, setSheet] = useState<"edit" | "settle" | null>(null);
 
   function renderItem(item: PersonHistoryItem) {
@@ -136,6 +137,7 @@ export function PersonDetail({
           <PersonForm person={person} onDone={() => setSheet(null)} />
         )}
       </Sheet>
+      <ConfirmDialog {...confirmation} />
     </>
   );
 }

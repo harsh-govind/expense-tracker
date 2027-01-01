@@ -6,6 +6,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   secondary: "border bg-surface text-foreground hover:bg-muted",
   ghost: "text-secondary hover:bg-muted hover:text-foreground",
   danger: "text-negative hover:bg-muted",
+  destructive: "bg-negative text-surface hover:opacity-90",
 };
 
 export function buttonClassName(variant: ButtonVariant = "primary") {

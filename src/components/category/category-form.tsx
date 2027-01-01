@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 
 import { IconPicker, TonePicker } from "@/components/icon/icon-picker";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field, Input } from "@/components/ui/field";
 import { CATEGORY_NAME_LENGTH } from "@/constants/category/category.constants";
 import { useAction } from "@/hooks/ui/use-action";
@@ -15,7 +16,7 @@ import type { CategoryFormProps } from "@/types/category/category.types";
 import type { PickerIconName } from "@/types/icon/icon.types";
 
 export function CategoryForm({ category, type, onDone }: CategoryFormProps) {
-  const { isPending, run } = useAction();
+  const { isPending, run, confirmation } = useAction();
   const [icon, setIcon] = useState<PickerIconName>(category?.icon ?? "smile");
   const [tone, setTone] = useState(category?.tone ?? "blue");
 
@@ -59,6 +60,7 @@ export function CategoryForm({ category, type, onDone }: CategoryFormProps) {
           Delete category
         </Button>
       ) : null}
+      <ConfirmDialog {...confirmation} />
     </form>
   );
 }

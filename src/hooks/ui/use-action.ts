@@ -1,22 +1,19 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import type { ActionResult } from "@/types/action/action.types";
 
 export function useAction() {
   const [isPending, startTransition] = useTransition();
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [confirmation, setConfirmation] = useState({
+    question: "",
+    onConfirm: () => {},
+  });
 
-  function run(
-    action: () => Promise<ActionResult>,
-    onDone?: () => void,
-    question?: string,
-  ) {
-    if (question && !window.confirm(question)) {
-      return;
-    }
-
+  function execute(action: () => Promise<ActionResult>, onDone?: () => void) {
     startTransition(async () => {
       try {
         const result = await action();
@@ -33,5 +30,27 @@ export function useAction() {
     });
   }
 
-  return { isPending, run };
+  function run(
+    action: () => Promise<ActionResult>,
+    onDone?: () => void,
+    question?: string,
+  ) {
+    if (!question) {
+      execute(action, onDone);
+      return;
+    }
+
+    setConfirmation({ question, onConfirm: () => execute(action, onDone) });
+    setIsConfirming(true);
+  }
+
+  return {
+    isPending,
+    run,
+    confirmation: {
+      ...confirmation,
+      isOpen: isConfirming,
+      onClose: () => setIsConfirming(false),
+    },
+  };
 }

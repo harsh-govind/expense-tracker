@@ -8,6 +8,7 @@ import { IconTile } from "@/components/icon/icon-tile";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Segmented } from "@/components/ui/segmented";
 import { Sheet } from "@/components/ui/sheet";
 import { APP_ROUTES } from "@/constants/app/app.constants";
@@ -20,7 +21,7 @@ import type {
 } from "@/types/category/category.types";
 
 export function CategoryManager({ categories, tags }: CategoryManagerProps) {
-  const { isPending, run } = useAction();
+  const { isPending, run, confirmation } = useAction();
   const [type, setType] = useState<CategoryType>("EXPENSE");
   const [editing, setEditing] = useState<CategoryView | "new" | null>(null);
 
@@ -107,6 +108,7 @@ export function CategoryManager({ categories, tags }: CategoryManagerProps) {
           onDone={() => setEditing(null)}
         />
       </Sheet>
+      <ConfirmDialog {...confirmation} />
     </>
   );
 }

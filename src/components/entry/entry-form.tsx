@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/segmented";
@@ -36,7 +37,7 @@ import type { SplitModeName } from "@/types/split/split.types";
 
 export function EntryForm({ entry, options }: EntryFormProps) {
   const router = useRouter();
-  const { isPending, run } = useAction();
+  const { isPending, run, confirmation } = useAction();
   const { accounts, categories, people, tags: allTags, today } = options;
   const [type, setType] = useState<EntryTypeName>(entry?.type ?? "EXPENSE");
   const [amountText, setAmountText] = useState(
@@ -372,6 +373,7 @@ export function EntryForm({ entry, options }: EntryFormProps) {
           </Button>
         ) : null}
       </div>
+      <ConfirmDialog {...confirmation} />
     </form>
   );
 }
