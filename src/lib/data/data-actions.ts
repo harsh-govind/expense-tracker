@@ -53,6 +53,7 @@ export async function importEntriesAction(
   accountId: string,
   name: string,
   rows: unknown,
+  isRecord: boolean,
 ): Promise<ImportResult> {
   const user = await requireUser();
   const result = await importEntries(
@@ -60,6 +61,7 @@ export async function importEntriesAction(
     String(accountId),
     parseText(name, IMPORT_NAME_LENGTH) || "a file",
     parseRows(rows),
+    isRecord === true,
   );
   revalidatePath("/", "layout");
   return result;

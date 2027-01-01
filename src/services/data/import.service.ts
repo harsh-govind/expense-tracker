@@ -113,6 +113,7 @@ export async function importEntries(
   accountId: string,
   name: string,
   rows: ImportRow[],
+  isRecord: boolean,
 ): Promise<ImportResult> {
   const [account, categories] = await Promise.all([
     prisma.moneyAccount.findFirst({
@@ -135,6 +136,7 @@ export async function importEntries(
     const parsed = parseEntryInput({
       ...row,
       accountId,
+      isRecord,
       categoryId: categories.some(
         ({ id, type }) => id === row.categoryId && type === row.type,
       )
@@ -165,6 +167,7 @@ export async function importEntries(
             title: entry.title || "Imported",
             amount: entry.amount,
             myShare: entry.amount,
+            isRecord,
             date: fromDateKey(entry.date),
             accountId,
             categoryId: entry.categoryId,
@@ -179,9 +182,14 @@ export async function importEntries(
     area: "IMPORT",
     itemId: batch.id,
     title: `of ${entries.length} entries from ${name}`,
-    changes: [{ field: "Entries", before: null, after: entries.map(describe) }],
+    changes: [
+      ...(isRecord
+        ? [{ field: "Just a record", before: null, after: "Yes" }]
+        : []),
+      { field: "Entries", before: null, after: entries.map(describe) },
+    ],
   });
-  return { ok: true, count: entries.length };
+  return { ok: true, id: batch.id, count: entries.length };
 }
 
 export async function listImports(userId: string): Promise<ImportBatchView[]> {

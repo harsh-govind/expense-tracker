@@ -35,7 +35,7 @@ export type ImportPreview =
   | { ok: false; error: string };
 
 export type ImportResult =
-  | { ok: true; count: number }
+  | { ok: true; id: string; count: number }
   | { ok: false; error: string };
 
 export interface ImportBatchView {

@@ -8,6 +8,7 @@ import { Icon } from "@/components/icon/icon";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import {
   CSV_COLUMNS,
   IMPORT_MAX_BYTES,
@@ -34,6 +35,7 @@ export function ImportForm({ accounts, categories }: ImportFormProps) {
   const [fileName, setFileName] = useState("");
   const [table, setTable] = useState<CsvTable | null>(null);
   const [columns, setColumns] = useState<CsvColumns | null>(null);
+  const [isRecord, setIsRecord] = useState(false);
   const [rows, setRows] = useState<ImportReviewProps["rows"] | null>(null);
   const account = accounts.find(({ id }) => id === accountId);
   const picked = rows?.filter(({ isPicked }) => isPicked) ?? [];
@@ -107,7 +109,12 @@ export function ImportForm({ accounts, categories }: ImportFormProps) {
 
   function save() {
     run(async () => {
-      const result = await importEntriesAction(accountId, fileName, picked);
+      const result = await importEntriesAction(
+        accountId,
+        fileName,
+        picked,
+        isRecord,
+      );
 
       if (result.ok) {
         toast.success(
@@ -200,6 +207,18 @@ export function ImportForm({ accounts, categories }: ImportFormProps) {
               transfers from your bank. Turn on any refunds.
             </p>
           ) : null}
+          <label className="flex cursor-pointer items-center justify-between gap-3">
+            <span>
+              <span className="block text-[15px] font-medium">
+                Just a record
+              </span>
+              <span className="block text-[13px] text-subtle">
+                For past transactions. They show in Activity but don&apos;t
+                change balances, budgets or analytics.
+              </span>
+            </span>
+            <Switch isOn={isRecord} onChange={setIsRecord} />
+          </label>
           <ImportReview
             rows={rows}
             categories={categories}
