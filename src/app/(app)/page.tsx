@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { EntryList } from "@/components/entry/entry-list";
 import { HomeAccounts } from "@/components/home/home-accounts";
+import { HomeBudgets } from "@/components/home/home-budgets";
 import { Icon } from "@/components/icon/icon";
 import { buttonClassName } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
@@ -13,6 +14,7 @@ import { formatMoney } from "@/lib/money/money";
 import { getAccounts } from "@/services/account/account.service";
 import { getSpent } from "@/services/analytics/analytics.service";
 import { requireUser } from "@/services/auth/session.service";
+import { getBudgets } from "@/services/budget/budget.service";
 import { listEntries } from "@/services/entry/entry.service";
 import { getPeople } from "@/services/person/person.service";
 
@@ -22,11 +24,12 @@ export default async function HomePage() {
   const user = await requireUser();
   const today = todayKey();
   const month = today.slice(0, 7);
-  const [accounts, people, spent, { entries }] = await Promise.all([
+  const [accounts, people, spent, { entries }, budgets] = await Promise.all([
     getAccounts(user.id),
     getPeople(user.id),
     getSpent(user.id, `${month}-01`, `${addMonths(month, 1)}-01`),
     listEntries(user.id, { ...parseEntryFilters({}), limit: RECENT_COUNT }),
+    getBudgets(user.id),
   ]);
   const shared = people.reduce((total, { balance }) => total + balance, 0);
 
@@ -71,6 +74,8 @@ export default async function HomePage() {
           </Link>
         </div>
       </Card>
+
+      <HomeBudgets budgets={budgets} />
 
       <Card
         title="Recent"
