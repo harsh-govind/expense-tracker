@@ -217,7 +217,7 @@ export async function findMissingReference(userId: string, input: EntryInput) {
   const [accounts, people, category] = await Promise.all([
     prisma.moneyAccount.findMany({
       where: { userId, id: { in: accountIds } },
-      select: { id: true, name: true, type: true, kind: true },
+      select: { id: true, name: true, type: true },
     }),
     prisma.person.count({ where: { userId, id: { in: personIds } } }),
     input.categoryId
