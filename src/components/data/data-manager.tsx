@@ -1,6 +1,7 @@
 "use client";
 
 import { ImportForm } from "@/components/data/import-form";
+import { RestoreBackup } from "@/components/data/restore-backup";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -78,6 +79,9 @@ export function DataManager({
             Full backup
           </a>
         </div>
+      </Card>
+      <Card title="Restore a backup">
+        <RestoreBackup />
       </Card>
       <ConfirmDialog {...confirmation} />
     </>
