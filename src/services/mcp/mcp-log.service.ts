@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { MCP_LOG_DAYS } from "@/constants/mcp/mcp.constants";
 import { prisma } from "@/lib/database/prisma";
 import { addDays, fromDateKey, todayKey } from "@/lib/date/date";
+import { recordAccess } from "@/services/history/history-recorder";
 import type {
   McpClient,
   McpLogFilter,
@@ -65,4 +66,5 @@ export async function listMcpLogs(
 
 export async function clearMcpLogs(userId: string) {
   await prisma.mcpLog.deleteMany({ where: { userId } });
+  await recordAccess(userId, "Cleared the connection log");
 }

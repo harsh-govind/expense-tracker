@@ -15,8 +15,12 @@ import {
 } from "@/constants/auth/auth.constants";
 import { MCP_SCOPES } from "@/constants/mcp/mcp.constants";
 import { prisma } from "@/lib/database/prisma";
-import { seedUser } from "@/services/category/category.service";
+import {
+  authHistoryHooks,
+  recordAuthRequest,
+} from "@/services/auth/auth-history";
 import { sendResetPasswordEmail } from "@/services/email/email.service";
+import { recordAccess } from "@/services/history/history-recorder";
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -43,12 +47,9 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
-  databaseHooks: {
-    user: {
-      create: {
-        after: (user) => seedUser(user.id),
-      },
-    },
+  databaseHooks: authHistoryHooks,
+  hooks: {
+    after: recordAuthRequest,
   },
   emailAndPassword: {
     enabled: true,
@@ -56,7 +57,15 @@ export const auth = betterAuth({
     maxPasswordLength: AUTH_MAX_PASSWORD_LENGTH,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
-      after(() => sendResetPasswordEmail(user.email, url));
+      after(() =>
+        Promise.all([
+          recordAccess(user.id, "Asked for a password reset email"),
+          sendResetPasswordEmail(user.email, url),
+        ]),
+      );
+    },
+    onPasswordReset: async ({ user }) => {
+      await recordAccess(user.id, "Reset the password with an email link");
     },
   },
   socialProviders:

@@ -3,6 +3,7 @@ import "server-only";
 import { MCP_SCOPES } from "@/constants/mcp/mcp.constants";
 import { prisma } from "@/lib/database/prisma";
 import { getClientName } from "@/lib/mcp/mcp-client";
+import { recordAccess } from "@/services/history/history-recorder";
 import type {
   McpClaims,
   McpClient,
@@ -80,10 +81,18 @@ export async function findMcpClient(
 
 export async function disconnectMcpClient(userId: string, clientId: string) {
   const where = { userId, clientId };
+  const client = await prisma.oauthClient.findUnique({
+    where: { clientId },
+    select: { clientId: true, name: true },
+  });
 
   await prisma.$transaction([
     prisma.oauthAccessToken.deleteMany({ where }),
     prisma.oauthRefreshToken.deleteMany({ where }),
     prisma.oauthConsent.deleteMany({ where }),
   ]);
+
+  if (client) {
+    await recordAccess(userId, `Disconnected ${getClientName(client)}`);
+  }
 }
