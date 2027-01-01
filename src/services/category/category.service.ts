@@ -4,6 +4,7 @@ import { DEFAULT_CATEGORIES } from "@/constants/category/category.constants";
 import { prisma } from "@/lib/database/prisma";
 import { isDuplicateError } from "@/lib/database/prisma-errors";
 import { parseIcon, parseTone } from "@/lib/icon/icon-input";
+import type { ActionResult } from "@/types/action/action.types";
 import type {
   CategoryInput,
   CategoryView,
@@ -105,10 +106,52 @@ export async function reorderCategories(userId: string, ids: string[]) {
   );
 }
 
-export async function removeCategory(userId: string, id: string) {
-  await prisma.category.deleteMany({ where: { id, userId } });
+async function findBudgetNeeding(
+  userId: string,
+  kind: "categories" | "tags",
+  id: string,
+) {
+  const budgets = await prisma.budget.findMany({
+    where: { userId, [kind]: { some: { id } } },
+    select: {
+      name: true,
+      _count: { select: { categories: true, tags: true } },
+    },
+  });
+
+  return budgets.find(({ _count }) => _count[kind] === 1)?.name ?? null;
 }
 
-export async function removeTag(userId: string, id: string) {
+export async function removeCategory(
+  userId: string,
+  id: string,
+): Promise<ActionResult> {
+  const budget = await findBudgetNeeding(userId, "categories", id);
+
+  if (budget) {
+    return {
+      ok: false,
+      error: `It's the only category in your ${budget} budget. Change that budget first.`,
+    };
+  }
+
+  await prisma.category.deleteMany({ where: { id, userId } });
+  return { ok: true };
+}
+
+export async function removeTag(
+  userId: string,
+  id: string,
+): Promise<ActionResult> {
+  const budget = await findBudgetNeeding(userId, "tags", id);
+
+  if (budget) {
+    return {
+      ok: false,
+      error: `It's the only tag in your ${budget} budget. Change that budget first.`,
+    };
+  }
+
   await prisma.tag.deleteMany({ where: { id, userId } });
+  return { ok: true };
 }

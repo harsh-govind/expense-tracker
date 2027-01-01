@@ -137,6 +137,7 @@ export async function removeAccount(
           incoming: true,
           settlements: true,
           debitCards: true,
+          budgets: true,
         },
       },
     },

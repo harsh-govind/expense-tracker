@@ -44,14 +44,14 @@ export async function reorderCategoriesAction(
 
 export async function removeCategoryAction(id: string): Promise<ActionResult> {
   const user = await requireUser();
-  await removeCategory(user.id, String(id));
+  const result = await removeCategory(user.id, String(id));
   revalidatePath("/", "layout");
-  return { ok: true };
+  return result;
 }
 
 export async function removeTagAction(id: string): Promise<ActionResult> {
   const user = await requireUser();
-  await removeTag(user.id, String(id));
+  const result = await removeTag(user.id, String(id));
   revalidatePath("/", "layout");
-  return { ok: true };
+  return result;
 }
