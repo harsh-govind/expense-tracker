@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
+import { AuthPanel } from "@/components/auth/auth-panel";
 import { GoogleMark } from "@/components/brand/google-mark";
-import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { APP_ROUTES } from "@/constants/app/app.constants";
@@ -19,7 +19,12 @@ import {
 import { authClient } from "@/lib/auth/auth-client";
 import type { AuthFormProps } from "@/types/auth/auth.types";
 
-export function AuthForm({ mode, googleEnabled, initialError }: AuthFormProps) {
+export function AuthForm({
+  mode,
+  googleEnabled,
+  resetEnabled = false,
+  initialError,
+}: AuthFormProps) {
   const router = useRouter();
   const copy = AUTH_COPY[mode];
   const isSignUp = mode === "sign-up";
@@ -77,13 +82,7 @@ export function AuthForm({ mode, googleEnabled, initialError }: AuthFormProps) {
   }
 
   return (
-    <div className="w-full max-w-sm">
-      <Logo />
-      <h1 className="mt-10 text-[28px] font-semibold tracking-tight">
-        {copy.title}
-      </h1>
-      <p className="mt-1 text-[15px] text-secondary">{copy.description}</p>
-
+    <AuthPanel title={copy.title} description={copy.description}>
       <Form onSubmit={handleSubmit} className="mt-7 grid gap-4">
         {isSignUp ? (
           <Field label="Name">
@@ -110,6 +109,14 @@ export function AuthForm({ mode, googleEnabled, initialError }: AuthFormProps) {
             required
           />
         </Field>
+        {resetEnabled ? (
+          <Link
+            href={AUTH_ROUTES.forgotPassword}
+            className="w-fit text-sm font-medium text-secondary underline underline-offset-4"
+          >
+            Forgot password?
+          </Link>
+        ) : null}
         {error ? (
           <p role="alert" className="text-sm text-negative">
             {error}
@@ -140,6 +147,6 @@ export function AuthForm({ mode, googleEnabled, initialError }: AuthFormProps) {
           {copy.switchLabel}
         </Link>
       </p>
-    </div>
+    </AuthPanel>
   );
 }

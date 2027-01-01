@@ -5,12 +5,9 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 
+import { NewPasswordFields } from "@/components/auth/new-password-fields";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
-import {
-  AUTH_MAX_PASSWORD_LENGTH,
-  AUTH_MIN_PASSWORD_LENGTH,
-} from "@/constants/auth/auth.constants";
 import { useAction } from "@/hooks/ui/use-action";
 import { setPasswordAction } from "@/lib/auth/auth-actions";
 import { authClient } from "@/lib/auth/auth-client";
@@ -97,34 +94,7 @@ export function PasswordForm({
           />
         </Field>
       ) : null}
-      <Field
-        label="New password"
-        hint={`At least ${AUTH_MIN_PASSWORD_LENGTH} characters`}
-        invalidMessage={`Use at least ${AUTH_MIN_PASSWORD_LENGTH} characters.`}
-      >
-        <Input
-          name="next"
-          type="password"
-          autoComplete="new-password"
-          minLength={AUTH_MIN_PASSWORD_LENGTH}
-          maxLength={AUTH_MAX_PASSWORD_LENGTH}
-          required
-        />
-      </Field>
-      <Field label="New password again">
-        <Input
-          name="repeat"
-          type="password"
-          autoComplete="new-password"
-          maxLength={AUTH_MAX_PASSWORD_LENGTH}
-          required
-        />
-      </Field>
-      {error ? (
-        <p role="alert" className="text-sm text-negative">
-          {error}
-        </p>
-      ) : null}
+      <NewPasswordFields error={error} />
       <Button type="submit" isPending={isPending}>
         {hasPassword ? "Change password" : "Set password"}
       </Button>

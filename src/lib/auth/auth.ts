@@ -2,6 +2,7 @@ import "server-only";
 
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { betterAuth } from "better-auth";
+import { after } from "next/server";
 
 import {
   AUTH_MAX_PASSWORD_LENGTH,
@@ -9,6 +10,7 @@ import {
 } from "@/constants/auth/auth.constants";
 import { prisma } from "@/lib/database/prisma";
 import { seedUser } from "@/services/category/category.service";
+import { sendResetPasswordEmail } from "@/services/email/email.service";
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -39,6 +41,10 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: AUTH_MIN_PASSWORD_LENGTH,
     maxPasswordLength: AUTH_MAX_PASSWORD_LENGTH,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      after(() => sendResetPasswordEmail(user.email, url));
+    },
   },
   socialProviders:
     googleClientId && googleClientSecret

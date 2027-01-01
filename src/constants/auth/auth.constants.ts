@@ -1,6 +1,8 @@
 export const AUTH_ROUTES = {
   signIn: "/sign-in",
   signUp: "/sign-up",
+  forgotPassword: "/forgot-password",
+  resetPassword: "/reset-password",
 } as const;
 
 export const AUTH_MIN_PASSWORD_LENGTH = 8;
