@@ -50,6 +50,17 @@ Installing a PWA needs HTTPS, so put the app behind an address like Tailscale Se
 
 The app opens offline, but needs a connection to show or save entries.
 
+## Deploy to Heroku
+
+The `Procfile` starts the app and applies migrations on every release.
+
+```bash
+heroku config:set DATABASE_URL=... BETTER_AUTH_URL=https://<your-app> BETTER_AUTH_SECRET=$(openssl rand -hex 32)
+git push heroku main
+```
+
+Add the optional variables above for Google and email, and `https://<your-app>/api/auth/callback/google` to the Google client.
+
 ## Scripts
 
 | Command | What it does |
