@@ -1,3 +1,4 @@
+import { PlainButton } from "@/components/ui/plain-button";
 import { joinClassNames } from "@/lib/styles/class-names";
 import type { ButtonProps, ButtonVariant } from "@/types/ui/ui.types";
 
@@ -26,7 +27,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   return (
-    <button
+    <PlainButton
       type={type}
       disabled={disabled || isPending}
       aria-busy={isPending}
@@ -34,6 +35,6 @@ export function Button({
       {...props}
     >
       {children}
-    </button>
+    </PlainButton>
   );
 }

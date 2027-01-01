@@ -1,5 +1,6 @@
 "use client";
 
+import { Form } from "@base-ui/react/form";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 
@@ -54,7 +55,7 @@ export function SettleForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-4">
+    <Form onSubmit={handleSubmit} className="grid gap-4">
       <Segmented
         label="Who paid"
         value={direction}
@@ -84,15 +85,13 @@ export function SettleForm({
           ]}
         />
       </Field>
-      <Field label="Date">
-        <DatePicker value={date} onChange={setDate} />
-      </Field>
+      <DatePicker label="Date" value={date} onChange={setDate} />
       <Field label="Note (optional)">
         <Input name="note" maxLength={SETTLEMENT_NOTE_LENGTH} />
       </Field>
       <Button type="submit" isPending={isPending}>
         Save
       </Button>
-    </form>
+    </Form>
   );
 }

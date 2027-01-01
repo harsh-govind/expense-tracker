@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PlainButton } from "@/components/ui/plain-button";
 import { Segmented } from "@/components/ui/segmented";
 import { Sheet } from "@/components/ui/sheet";
 import { APP_ROUTES } from "@/constants/app/app.constants";
@@ -85,31 +86,28 @@ export function CategoryManager({
         action={
           order ? (
             <div className="flex gap-4 text-sm font-medium">
-              <button
-                type="button"
+              <PlainButton
                 disabled={isPending}
                 onClick={() => setOrder(null)}
                 className="min-h-7 text-secondary"
               >
                 Cancel
-              </button>
-              <button
-                type="button"
+              </PlainButton>
+              <PlainButton
                 disabled={isPending}
                 onClick={saveOrder}
                 className="min-h-7 underline underline-offset-4"
               >
                 Save order
-              </button>
+              </PlainButton>
             </div>
           ) : visible.length > 1 ? (
-            <button
-              type="button"
+            <PlainButton
               onClick={() => setOrder(visible)}
               className="min-h-7 text-sm font-medium text-secondary underline underline-offset-4"
             >
               Reorder
-            </button>
+            </PlainButton>
           ) : null
         }
       >
@@ -123,28 +121,25 @@ export function CategoryManager({
                       <IconTile name={category.icon} tone={category.tone} />
                       <span className="truncate">{category.name}</span>
                     </span>
-                    <button
-                      type="button"
+                    <PlainButton
                       aria-label={`Move ${category.name} up`}
                       disabled={isPending || index === 0}
                       onClick={() => move(index, -1)}
                       className={MOVE_BUTTON_CLASSES}
                     >
                       <Icon name="up" />
-                    </button>
-                    <button
-                      type="button"
+                    </PlainButton>
+                    <PlainButton
                       aria-label={`Move ${category.name} down`}
                       disabled={isPending || index === visible.length - 1}
                       onClick={() => move(index, 1)}
                       className={MOVE_BUTTON_CLASSES}
                     >
                       <Icon name="down" />
-                    </button>
+                    </PlainButton>
                   </>
                 ) : (
-                  <button
-                    type="button"
+                  <PlainButton
                     onClick={() => setEditing(category)}
                     className="-mx-2 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-muted"
                   >
@@ -156,7 +151,7 @@ export function CategoryManager({
                       {formatEntryCount(entryCounts[category.id] ?? 0)}
                     </span>
                     <Icon name="next" className="size-4 text-subtle" />
-                  </button>
+                  </PlainButton>
                 )}
               </li>
             ))}
@@ -174,8 +169,7 @@ export function CategoryManager({
                 className="flex items-center rounded-full border pl-3.5 text-sm"
               >
                 #{tag.name}
-                <button
-                  type="button"
+                <PlainButton
                   aria-label={`Delete tag ${tag.name}`}
                   disabled={isPending}
                   onClick={() =>
@@ -188,7 +182,7 @@ export function CategoryManager({
                   className="flex size-10 items-center justify-center text-subtle hover:text-foreground"
                 >
                   <Icon name="close" className="size-4" />
-                </button>
+                </PlainButton>
               </li>
             ))}
           </ul>

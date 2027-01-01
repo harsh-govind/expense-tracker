@@ -11,6 +11,7 @@ import { SettleForm } from "@/components/person/settle-form";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PlainButton } from "@/components/ui/plain-button";
 import { Sheet } from "@/components/ui/sheet";
 import { APP_ROUTES } from "@/constants/app/app.constants";
 import { useAction } from "@/hooks/ui/use-action";
@@ -94,8 +95,7 @@ export function PersonDetail({
                 ) : (
                   <div className="flex items-center gap-3 py-3">
                     {renderItem(item)}
-                    <button
-                      type="button"
+                    <PlainButton
                       aria-label="Delete this settlement"
                       disabled={isPending}
                       onClick={() =>
@@ -108,7 +108,7 @@ export function PersonDetail({
                       className="-my-2 -mr-2 flex size-11 items-center justify-center rounded-full text-subtle hover:bg-muted"
                     >
                       <Icon name="trash" className="size-4.5" />
-                    </button>
+                    </PlainButton>
                   </div>
                 )}
               </li>

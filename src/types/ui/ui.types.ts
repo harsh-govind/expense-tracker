@@ -1,9 +1,11 @@
-import type {
-  ButtonHTMLAttributes,
-  InputHTMLAttributes,
-  ReactNode,
-  TextareaHTMLAttributes,
-} from "react";
+import type { Button } from "@base-ui/react/button";
+import type { Field } from "@base-ui/react/field";
+import type { Input } from "@base-ui/react/input";
+import type { ReactNode } from "react";
+
+export interface PlainButtonProps extends Omit<Button.Props, "className"> {
+  className?: string;
+}
 
 export type ButtonVariant =
   | "primary"
@@ -12,7 +14,7 @@ export type ButtonVariant =
   | "danger"
   | "destructive";
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends PlainButtonProps {
   variant?: ButtonVariant;
   isPending?: boolean;
 }
@@ -20,12 +22,18 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 export interface FieldProps {
   label: string;
   hint?: string;
+  invalidMessage?: string;
   children: ReactNode;
 }
 
-export type InputProps = InputHTMLAttributes<HTMLInputElement>;
+export interface InputProps extends Omit<Input.Props, "className"> {
+  className?: string;
+}
 
-export type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement>;
+export interface TextareaProps extends Omit<Field.Control.Props, "className"> {
+  className?: string;
+  rows?: number;
+}
 
 export interface Option<Value extends string> {
   value: Value;
@@ -51,8 +59,15 @@ export interface SegmentedProps<Value extends string> {
   onChange: (value: Value) => void;
 }
 
-export interface ChipProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  isSelected?: boolean;
+export interface ChipProps {
+  isSelected: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}
+
+export interface RemovableChipProps {
+  label: string;
+  onRemove: () => void;
 }
 
 export interface SheetProps {
@@ -69,12 +84,13 @@ export interface ConfirmDialogProps {
   onClose: () => void;
 }
 
-export interface ToggleProps {
+export interface SwitchProps {
   isOn: boolean;
   onChange: (isOn: boolean) => void;
 }
 
 export interface DatePickerProps {
+  label: string;
   value: string;
   onChange: (value: string) => void;
 }

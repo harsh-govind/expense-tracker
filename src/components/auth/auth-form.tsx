@@ -1,5 +1,6 @@
 "use client";
 
+import { Form } from "@base-ui/react/form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
@@ -83,17 +84,18 @@ export function AuthForm({ mode, googleEnabled, initialError }: AuthFormProps) {
       </h1>
       <p className="mt-1 text-[15px] text-secondary">{copy.description}</p>
 
-      <form onSubmit={handleSubmit} className="mt-7 grid gap-4">
+      <Form onSubmit={handleSubmit} className="mt-7 grid gap-4">
         {isSignUp ? (
           <Field label="Name">
             <Input name="name" autoComplete="name" required maxLength={80} />
           </Field>
         ) : null}
-        <Field label="Email">
+        <Field label="Email" invalidMessage="Enter a valid email address.">
           <Input name="email" type="email" autoComplete="email" required />
         </Field>
         <Field
           label="Password"
+          invalidMessage={`Use at least ${AUTH_MIN_PASSWORD_LENGTH} characters.`}
           hint={
             isSignUp
               ? `At least ${AUTH_MIN_PASSWORD_LENGTH} characters`
@@ -116,7 +118,7 @@ export function AuthForm({ mode, googleEnabled, initialError }: AuthFormProps) {
         <Button type="submit" isPending={isPending}>
           {copy.submitLabel}
         </Button>
-      </form>
+      </Form>
 
       {googleEnabled ? (
         <Button

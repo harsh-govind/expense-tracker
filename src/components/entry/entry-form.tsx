@@ -1,5 +1,9 @@
 "use client";
 
+import { Collapsible } from "@base-ui/react/collapsible";
+import { Form } from "@base-ui/react/form";
+import { Input as BaseInput } from "@base-ui/react/input";
+import { Toggle } from "@base-ui/react/toggle";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
@@ -17,10 +21,11 @@ import { Chip } from "@/components/ui/chip";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Field, Input, Textarea } from "@/components/ui/field";
+import { PlainButton } from "@/components/ui/plain-button";
 import { Segmented } from "@/components/ui/segmented";
 import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
-import { Toggle } from "@/components/ui/toggle";
+import { Switch } from "@/components/ui/switch";
 import { ACCOUNT_TYPES } from "@/constants/account/account.constants";
 import { APP_CURRENCY_SYMBOL, APP_ROUTES } from "@/constants/app/app.constants";
 import {
@@ -148,18 +153,17 @@ export function EntryForm({ entry, options }: EntryFormProps) {
 
   return (
     <>
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
+      <Form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
         <PageHeader
           title={entry ? "Edit" : "Add"}
           action={
-            <button
-              type="button"
+            <PlainButton
               aria-label="Close"
               onClick={leave}
               className="-mr-2 flex size-11 items-center justify-center rounded-full text-secondary hover:bg-muted"
             >
               <Icon name="close" />
-            </button>
+            </PlainButton>
           }
         />
         <Segmented
@@ -177,7 +181,7 @@ export function EntryForm({ entry, options }: EntryFormProps) {
           >
             {APP_CURRENCY_SYMBOL}
           </span>
-          <input
+          <BaseInput
             value={amountText}
             onChange={(event) => changeAmount(event.target.value)}
             inputMode="decimal"
@@ -206,11 +210,10 @@ export function EntryForm({ entry, options }: EntryFormProps) {
             className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-1"
           >
             {visibleCategories.map((option) => (
-              <button
+              <Toggle
                 key={option.id}
-                type="button"
-                aria-pressed={option.id === categoryId}
-                onClick={() =>
+                pressed={option.id === categoryId}
+                onPressedChange={() =>
                   setCategoryId(option.id === categoryId ? null : option.id)
                 }
                 className={joinClassNames(
@@ -222,10 +225,9 @@ export function EntryForm({ entry, options }: EntryFormProps) {
               >
                 <IconTile name={option.icon} tone={option.tone} />
                 <span className="w-full truncate text-center">{option.name}</span>
-              </button>
+              </Toggle>
             ))}
-            <button
-              type="button"
+            <PlainButton
               aria-label="New category"
               onClick={() => setIsAddingCategory(true)}
               className="grid min-w-0 content-start justify-items-center gap-1.5 rounded-xl px-1 py-2 text-xs font-medium text-secondary transition-colors hover:bg-muted"
@@ -234,7 +236,7 @@ export function EntryForm({ entry, options }: EntryFormProps) {
                 <Icon name="plus" />
               </span>
               New
-            </button>
+            </PlainButton>
           </div>
         )}
 
@@ -276,9 +278,7 @@ export function EntryForm({ entry, options }: EntryFormProps) {
             </Field>
           ) : null}
           <div className="grid gap-1.5">
-            <Field label="Date">
-              <DatePicker value={date} onChange={setDate} />
-            </Field>
+            <DatePicker label="Date" value={date} onChange={setDate} />
             <div className="flex gap-2">
               <Chip isSelected={date === today} onClick={() => setDate(today)}>
                 Today
@@ -300,7 +300,7 @@ export function EntryForm({ entry, options }: EntryFormProps) {
               <span className="flex-1 text-[15px] font-medium">
                 Split with people
               </span>
-              <Toggle isOn={isSplit} onChange={setIsSplit} />
+              <Switch isOn={isSplit} onChange={setIsSplit} />
             </label>
             {isSplit ? (
               <div className="mt-4">
@@ -321,20 +321,23 @@ export function EntryForm({ entry, options }: EntryFormProps) {
           </Card>
         ) : null}
 
-        <details
-          className="group rounded-2xl border bg-surface"
-          open={Boolean(
+        <Collapsible.Root
+          className="rounded-2xl border bg-surface"
+          defaultOpen={Boolean(
             entry?.tags.length || entry?.description || entry?.icon,
           )}
         >
-          <summary className="flex min-h-13 list-none items-center justify-between px-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
+          <Collapsible.Trigger className="group flex min-h-13 w-full items-center justify-between px-4 text-[15px] font-medium">
             Tags, note and icon
             <Icon
               name="next"
-              className="size-4 text-subtle transition-transform group-open:rotate-90"
+              className="size-4 text-subtle transition-transform group-data-panel-open:rotate-90"
             />
-          </summary>
-          <div className="grid grid-cols-1 gap-4 px-4 pb-4">
+          </Collapsible.Trigger>
+          <Collapsible.Panel
+            keepMounted
+            className="grid grid-cols-1 gap-4 px-4 pb-4"
+          >
             <TagInput tags={allTags} value={tags} onChange={setTags} />
             <Field label="Note">
               <Textarea
@@ -350,13 +353,12 @@ export function EntryForm({ entry, options }: EntryFormProps) {
                   Icon
                 </span>
                 {icon ? (
-                  <button
-                    type="button"
+                  <PlainButton
                     onClick={() => setIcon(null)}
                     className="text-[13px] font-medium text-secondary underline underline-offset-4"
                   >
                     Use the category icon
-                  </button>
+                  </PlainButton>
                 ) : null}
               </div>
               <IconPicker
@@ -365,8 +367,8 @@ export function EntryForm({ entry, options }: EntryFormProps) {
                 onChange={setIcon}
               />
             </div>
-          </div>
-        </details>
+          </Collapsible.Panel>
+        </Collapsible.Root>
 
         <div className="sticky bottom-0 -mx-4 grid gap-1 bg-background px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:mx-0 md:px-0">
           <Button type="submit" isPending={isPending} className="min-h-12">
@@ -389,7 +391,7 @@ export function EntryForm({ entry, options }: EntryFormProps) {
           ) : null}
         </div>
         <ConfirmDialog {...confirmation} />
-      </form>
+      </Form>
       {type === "TRANSFER" ? null : (
         <Sheet
           title="New category"

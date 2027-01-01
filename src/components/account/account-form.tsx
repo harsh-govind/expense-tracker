@@ -1,5 +1,6 @@
 "use client";
 
+import { Form } from "@base-ui/react/form";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 
@@ -62,7 +63,7 @@ export function AccountForm({ account, banks, onDone }: AccountFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-4">
+    <Form onSubmit={handleSubmit} className="grid gap-4">
       {account ? null : (
         <Field label="Type">
           <Select
@@ -137,7 +138,7 @@ export function AccountForm({ account, banks, onDone }: AccountFormProps) {
         </Field>
       ) : null}
       {type === "CASH" ? null : (
-        <Field label="Last 4 digits (optional)">
+        <Field label="Last 4 digits (optional)" invalidMessage="Enter 4 digits.">
           <Input
             name="lastFour"
             inputMode="numeric"
@@ -164,6 +165,6 @@ export function AccountForm({ account, banks, onDone }: AccountFormProps) {
           Remove account
         </Button>
       ) : null}
-    </form>
+    </Form>
   );
 }

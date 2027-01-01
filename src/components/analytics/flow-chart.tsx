@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { ChartTable } from "@/components/analytics/chart-table";
+import { PlainButton } from "@/components/ui/plain-button";
 import { getChartMax } from "@/lib/analytics/chart-scale";
 import { formatCompactMoney, formatMoney } from "@/lib/money/money";
 import { joinClassNames } from "@/lib/styles/class-names";
@@ -53,9 +54,8 @@ export function FlowChart({ points }: FlowChartProps) {
           </span>
         ))}
         {points.map((point) => (
-          <button
+          <PlainButton
             key={point.key}
-            type="button"
             aria-label={`${point.label}: income ${formatMoney(point.income)}, spent ${formatMoney(point.spent)}`}
             onMouseEnter={() => setActiveKey(point.key)}
             onFocus={() => setActiveKey(point.key)}
@@ -76,7 +76,7 @@ export function FlowChart({ points }: FlowChartProps) {
                 )}
               />
             ))}
-          </button>
+          </PlainButton>
         ))}
       </div>
       <div aria-hidden="true" className="mt-1.5 flex pr-11 text-[11px] text-subtle">

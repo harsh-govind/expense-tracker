@@ -1,10 +1,12 @@
 "use client";
 
+import { Form } from "@base-ui/react/form";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { Icon } from "@/components/icon/icon";
 import { Input } from "@/components/ui/field";
+import { PlainButton } from "@/components/ui/plain-button";
 import { Select } from "@/components/ui/select";
 import { ENTRY_TYPES } from "@/constants/entry/entry.constants";
 import { formatDate } from "@/lib/date/date";
@@ -23,6 +25,7 @@ export function EntryFilters({
   const pathname = usePathname();
   const form = useRef<HTMLFormElement>(null);
   const timer = useRef<number | undefined>(undefined);
+  const [query, setQuery] = useState(filters.query ?? "");
   const [isPending, startTransition] = useTransition();
   const hasFilters = Boolean(
     filters.query ||
@@ -57,7 +60,7 @@ export function EntryFilters({
   }
 
   return (
-    <form
+    <Form
       ref={form}
       aria-busy={isPending}
       onSubmit={(event) => {
@@ -73,16 +76,31 @@ export function EntryFilters({
         />
         <Input
           name="q"
-          type="search"
+          enterKeyHint="search"
+          autoComplete="off"
           aria-label="Search"
           placeholder="Search"
-          defaultValue={filters.query}
-          onChange={() => {
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
             window.clearTimeout(timer.current);
             timer.current = window.setTimeout(() => apply(), 300);
           }}
-          className="pl-10.5"
+          className="px-10.5"
         />
+        {query ? (
+          <PlainButton
+            aria-label="Clear search"
+            onClick={() => {
+              window.clearTimeout(timer.current);
+              setQuery("");
+              apply({ q: "" });
+            }}
+            className="absolute top-0 right-0 flex size-11 items-center justify-center text-subtle hover:text-foreground"
+          >
+            <Icon name="close" className="size-4" />
+          </PlainButton>
+        ) : null}
       </div>
       <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 md:mx-0 md:flex-wrap md:px-0">
         <Select
@@ -157,6 +175,6 @@ export function EntryFilters({
           </a>
         ) : null}
       </div>
-    </form>
+    </Form>
   );
 }

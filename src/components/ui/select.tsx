@@ -3,7 +3,7 @@
 import { Select as BaseSelect } from "@base-ui/react/select";
 
 import { Icon } from "@/components/icon/icon";
-import { CONTROL_CLASSES } from "@/components/ui/field";
+import { CONTROL_CLASSES } from "@/constants/ui/ui.constants";
 import { joinClassNames } from "@/lib/styles/class-names";
 import type { SelectProps } from "@/types/ui/ui.types";
 

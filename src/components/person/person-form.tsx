@@ -1,5 +1,6 @@
 "use client";
 
+import { Form } from "@base-ui/react/form";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
@@ -34,7 +35,7 @@ export function PersonForm({ person, onDone }: PersonFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-4">
+    <Form onSubmit={handleSubmit} className="grid gap-4">
       <Field label="Name">
         <Input
           name="name"
@@ -61,6 +62,6 @@ export function PersonForm({ person, onDone }: PersonFormProps) {
           Remove person
         </Button>
       ) : null}
-    </form>
+    </Form>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Form } from "@base-ui/react/form";
 import { type FormEvent, useState } from "react";
 
 import { IconPicker, TonePicker } from "@/components/icon/icon-picker";
@@ -47,7 +48,7 @@ export function CategoryForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-4">
+    <Form onSubmit={handleSubmit} className="grid gap-4">
       <Field label="Name">
         <Input
           name="name"
@@ -79,6 +80,6 @@ export function CategoryForm({
         </Button>
       ) : null}
       <ConfirmDialog {...confirmation} />
-    </form>
+    </Form>
   );
 }

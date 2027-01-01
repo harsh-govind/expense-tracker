@@ -1,11 +1,11 @@
 "use client";
 
 import { Popover } from "@base-ui/react/popover";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { DayPicker } from "react-day-picker";
 
 import { Icon } from "@/components/icon/icon";
-import { CONTROL_CLASSES } from "@/components/ui/field";
+import { CONTROL_CLASSES } from "@/constants/ui/ui.constants";
 import {
   formatDate,
   fromCalendarDate,
@@ -18,21 +18,36 @@ import type { DatePickerProps } from "@/types/ui/ui.types";
 const NAV_BUTTON_CLASSES =
   "flex size-10 items-center justify-center rounded-full text-secondary hover:bg-muted";
 
-export function DatePicker({ value, onChange }: DatePickerProps) {
+export function DatePicker({ label, value, onChange }: DatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const id = useId();
   const selected = toCalendarDate(value);
 
   return (
     <Popover.Root open={isOpen} onOpenChange={setIsOpen}>
-      <Popover.Trigger
-        className={joinClassNames(
-          CONTROL_CLASSES,
-          "flex items-center justify-between gap-2 pr-3 text-left transition-colors hover:bg-muted data-popup-open:bg-muted",
-        )}
-      >
-        {formatDate(value, { day: "numeric", month: "short", year: "numeric" })}
-        <Icon name="calendar" className="size-5 text-subtle" />
-      </Popover.Trigger>
+      <div className="grid min-w-0 content-start gap-1.5">
+        <span
+          id={`${id}-label`}
+          className="text-[13px] font-medium text-secondary"
+        >
+          {label}
+        </span>
+        <Popover.Trigger
+          id={id}
+          aria-labelledby={`${id}-label ${id}`}
+          className={joinClassNames(
+            CONTROL_CLASSES,
+            "flex items-center justify-between gap-2 pr-3 text-left transition-colors hover:bg-muted data-popup-open:bg-muted",
+          )}
+        >
+          {formatDate(value, {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })}
+          <Icon name="calendar" className="size-5 text-subtle" />
+        </Popover.Trigger>
+      </div>
       <Popover.Portal>
         <Popover.Positioner
           align="start"
@@ -40,7 +55,10 @@ export function DatePicker({ value, onChange }: DatePickerProps) {
           collisionPadding={12}
           className="z-60"
         >
-          <Popover.Popup aria-label="Choose a date" className="popup rounded-2xl p-3">
+          <Popover.Popup
+            aria-label="Choose a date"
+            className="popup rounded-2xl p-3"
+          >
             <DayPicker
               mode="single"
               required

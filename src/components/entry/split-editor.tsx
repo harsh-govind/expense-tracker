@@ -1,17 +1,12 @@
 "use client";
 
-import { Icon } from "@/components/icon/icon";
 import { PersonPicker } from "@/components/person/person-picker";
-import { Chip } from "@/components/ui/chip";
+import { Chip, RemovableChip } from "@/components/ui/chip";
 import { Field, Input } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/segmented";
 import { Select } from "@/components/ui/select";
 import { SPLIT_ME, SPLIT_MODES } from "@/constants/entry/entry.constants";
-import {
-  formatMoney,
-  parseMoney,
-  toMoneyInput,
-} from "@/lib/money/money";
+import { formatMoney, parseMoney, toMoneyInput } from "@/lib/money/money";
 import { FULL_PERCENT, splitAmount } from "@/lib/split/split";
 import { getEvenValues } from "@/lib/split/split-values";
 import type { SplitEditorProps } from "@/types/entry/entry.types";
@@ -96,16 +91,7 @@ export function SplitEditor({
         {members
           .filter(({ id }) => id !== SPLIT_ME)
           .map(({ id, name }) => (
-            <Chip
-              key={id}
-              isSelected
-              aria-label={`Remove ${name}`}
-              aria-pressed={undefined}
-              onClick={() => toggle(id)}
-            >
-              {name}
-              <Icon name="close" className="size-4" />
-            </Chip>
+            <RemovableChip key={id} label={name} onRemove={() => toggle(id)} />
           ))}
       </div>
       <PersonPicker

@@ -1,4 +1,8 @@
-import { joinClassNames } from "@/lib/styles/class-names";
+"use client";
+
+import { Toggle } from "@base-ui/react/toggle";
+import { ToggleGroup } from "@base-ui/react/toggle-group";
+
 import type { SegmentedProps } from "@/types/ui/ui.types";
 
 export function Segmented<Value extends string>({
@@ -8,27 +12,25 @@ export function Segmented<Value extends string>({
   onChange,
 }: SegmentedProps<Value>) {
   return (
-    <div
-      role="group"
+    <ToggleGroup
       aria-label={label}
+      value={[value]}
+      onValueChange={([next]) => {
+        if (next) {
+          onChange(next);
+        }
+      }}
       className="flex rounded-xl bg-muted p-1"
     >
       {options.map((option) => (
-        <button
+        <Toggle
           key={option.value}
-          type="button"
-          aria-pressed={option.value === value}
-          onClick={() => onChange(option.value)}
-          className={joinClassNames(
-            "min-h-9 flex-1 rounded-lg px-2 text-sm font-medium transition-colors",
-            option.value === value
-              ? "bg-surface text-foreground shadow-sm dark:bg-border"
-              : "text-secondary hover:text-foreground",
-          )}
+          value={option.value}
+          className="min-h-9 flex-1 rounded-lg px-2 text-sm font-medium text-secondary transition-colors hover:text-foreground data-pressed:bg-surface data-pressed:text-foreground data-pressed:shadow-sm dark:data-pressed:bg-border"
         >
           {option.label}
-        </button>
+        </Toggle>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }

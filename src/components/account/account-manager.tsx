@@ -8,6 +8,7 @@ import { Icon } from "@/components/icon/icon";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
+import { PlainButton } from "@/components/ui/plain-button";
 import { Sheet } from "@/components/ui/sheet";
 import { useAction } from "@/hooks/ui/use-action";
 import { restoreAccountAction } from "@/lib/account/account-actions";
@@ -50,8 +51,7 @@ export function AccountManager({ accounts }: AccountManagerProps) {
           <ul className="-my-1 divide-y">
             {active.map((account) => (
               <li key={account.id}>
-                <button
-                  type="button"
+                <PlainButton
                   onClick={() => setEditing(account)}
                   className="flex w-full py-3"
                 >
@@ -59,7 +59,7 @@ export function AccountManager({ accounts }: AccountManagerProps) {
                     account={account}
                     linkedName={linkedName(account)}
                   />
-                </button>
+                </PlainButton>
               </li>
             ))}
           </ul>

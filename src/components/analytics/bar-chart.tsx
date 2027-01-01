@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { ChartTable } from "@/components/analytics/chart-table";
+import { PlainButton } from "@/components/ui/plain-button";
 import { getChartMax } from "@/lib/analytics/chart-scale";
 import { formatCompactMoney, formatMoney } from "@/lib/money/money";
 import { joinClassNames } from "@/lib/styles/class-names";
@@ -40,9 +41,8 @@ export function BarChart({ title, points }: BarChartProps) {
           </span>
         ))}
         {points.map(({ key, label, value }) => (
-          <button
+          <PlainButton
             key={key}
-            type="button"
             aria-label={`${label}: ${formatMoney(value)}`}
             onMouseEnter={() => setActiveKey(key)}
             onFocus={() => setActiveKey(key)}
@@ -57,7 +57,7 @@ export function BarChart({ title, points }: BarChartProps) {
                 activeKey && activeKey !== key && "opacity-45",
               )}
             />
-          </button>
+          </PlainButton>
         ))}
       </div>
       <div aria-hidden="true" className="mt-1.5 flex pr-11 text-[11px] text-subtle">

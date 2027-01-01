@@ -5,9 +5,9 @@ import { useState } from "react";
 
 import { Icon } from "@/components/icon/icon";
 import { PersonAvatar } from "@/components/person/person-avatar";
-import { CONTROL_CLASSES } from "@/components/ui/field";
 import { TONES } from "@/constants/icon/tone.constants";
 import { PERSON_NAME_LENGTH } from "@/constants/person/person.constants";
+import { CONTROL_CLASSES } from "@/constants/ui/ui.constants";
 import { useAction } from "@/hooks/ui/use-action";
 import { createPersonAction } from "@/lib/person/person-actions";
 import { searchPeople } from "@/lib/person/person-search";
