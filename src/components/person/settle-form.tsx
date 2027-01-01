@@ -12,23 +12,25 @@ import { Select } from "@/components/ui/select";
 import { SETTLEMENT_NOTE_LENGTH } from "@/constants/person/person.constants";
 import { useAction } from "@/hooks/ui/use-action";
 import { parseMoney, toMoneyInput } from "@/lib/money/money";
-import { createSettlementAction } from "@/lib/person/person-actions";
+import { saveSettlementAction } from "@/lib/person/person-actions";
 import type {
   SettlementDirectionName,
   SettleFormProps,
 } from "@/types/person/person.types";
 
 export function SettleForm({
+  settlement,
   person,
   accounts,
   today,
   onDone,
 }: SettleFormProps) {
   const { isPending, run } = useAction();
+  const draft = settlement?.settlement;
   const [direction, setDirection] = useState<SettlementDirectionName>(
-    person.balance < 0 ? "PAID" : "RECEIVED",
+    draft?.direction ?? (person.balance < 0 ? "PAID" : "RECEIVED"),
   );
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(settlement?.date ?? today);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,7 +44,7 @@ export function SettleForm({
 
     run(
       () =>
-        createSettlementAction({
+        saveSettlementAction(settlement?.id ?? null, {
           personId: person.id,
           direction,
           amount,
@@ -70,7 +72,9 @@ export function SettleForm({
           name="amount"
           inputMode="decimal"
           defaultValue={
-            person.balance ? toMoneyInput(Math.abs(person.balance)) : ""
+            draft || person.balance
+              ? toMoneyInput(draft?.amount ?? Math.abs(person.balance))
+              : ""
           }
           required
         />
@@ -78,7 +82,9 @@ export function SettleForm({
       <Field label={direction === "PAID" ? "From account" : "Into account"}>
         <Select
           name="accountId"
-          defaultValue={accounts[0]?.id ?? ""}
+          defaultValue={
+            draft ? (draft.accountId ?? "") : (accounts[0]?.id ?? "")
+          }
           options={[
             ...accounts.map(({ id, name }) => ({ value: id, label: name })),
             { value: "", label: "Don't change any account" },
@@ -87,7 +93,11 @@ export function SettleForm({
       </Field>
       <DatePicker label="Date" value={date} onChange={setDate} />
       <Field label="Note (optional)">
-        <Input name="note" maxLength={SETTLEMENT_NOTE_LENGTH} />
+        <Input
+          name="note"
+          defaultValue={draft?.note}
+          maxLength={SETTLEMENT_NOTE_LENGTH}
+        />
       </Field>
       <Button type="submit" isPending={isPending}>
         Save

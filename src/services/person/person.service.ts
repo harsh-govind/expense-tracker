@@ -118,6 +118,12 @@ export async function getPersonHistory(
           settlement.direction === "PAID"
             ? Number(settlement.amount)
             : -Number(settlement.amount),
+        settlement: {
+          direction: settlement.direction,
+          amount: Number(settlement.amount),
+          note: settlement.note,
+          accountId: settlement.accountId,
+        },
       };
       return { item, createdAt: settlement.createdAt };
     }),
@@ -189,9 +195,10 @@ async function deletePerson(userId: string, id: string): Promise<ActionResult> {
       };
 }
 
-async function insertSettlement(
+async function writeSettlement(
   userId: string,
-  { personId, accountId, date, ...data }: SettlementInput,
+  id: string | null,
+  { personId, accountId, date, ...fields }: SettlementInput,
 ): Promise<SaveResult> {
   const [people, accounts] = await Promise.all([
     prisma.person.count({ where: { id: personId, userId } }),
@@ -204,10 +211,23 @@ async function insertSettlement(
     return { ok: false, error: "That person or account no longer exists." };
   }
 
-  const { id } = await prisma.settlement.create({
-    data: { ...data, userId, personId, accountId, date: fromDateKey(date) },
+  const data = { ...fields, accountId, date: fromDateKey(date) };
+
+  if (!id) {
+    const settlement = await prisma.settlement.create({
+      data: { ...data, userId, personId },
+      select: { id: true },
+    });
+    return { ok: true, id: settlement.id };
+  }
+
+  const { count } = await prisma.settlement.updateMany({
+    where: { id, userId, personId },
+    data,
   });
-  return { ok: true, id };
+  return count
+    ? { ok: true, id }
+    : { ok: false, error: "That settlement no longer exists." };
 }
 
 async function deleteSettlement(
@@ -237,12 +257,13 @@ export function removePerson(
   return track(userId, "PERSON", id, () => deletePerson(userId, id));
 }
 
-export function createSettlement(
+export function saveSettlement(
   userId: string,
+  id: string | null,
   input: SettlementInput,
 ): Promise<SaveResult> {
-  return track(userId, "SETTLEMENT", null, () =>
-    insertSettlement(userId, input),
+  return track(userId, "SETTLEMENT", id, () =>
+    writeSettlement(userId, id, input),
   );
 }
 

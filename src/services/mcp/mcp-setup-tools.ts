@@ -6,7 +6,10 @@ import {
   ACCOUNT_NAME_LENGTH,
   ACCOUNT_TYPE_NAMES,
 } from "@/constants/account/account.constants";
-import { CATEGORY_NAME_LENGTH } from "@/constants/category/category.constants";
+import {
+  CATEGORY_NAME_LENGTH,
+  TAG_NAME_LENGTH,
+} from "@/constants/category/category.constants";
 import { TONES } from "@/constants/icon/tone.constants";
 import {
   PERSON_NAME_LENGTH,
@@ -15,6 +18,7 @@ import {
 import { parseAccountInput } from "@/lib/account/account-input";
 import { parseCategoryInput } from "@/lib/category/category-input";
 import { todayKey } from "@/lib/date/date";
+import { parseTagName } from "@/lib/entry/entry-input";
 import { PICKER_ICON_NAMES } from "@/lib/icon/icon-input";
 import {
   amountSchema,
@@ -22,6 +26,7 @@ import {
   dateSchema,
   defineTool,
   idSchema,
+  McpToolError,
   pick,
   referenceSchema,
   toPaise,
@@ -44,16 +49,17 @@ import {
   getTags,
   removeCategory,
   removeTag,
+  renameTag,
   reorderCategories,
   saveCategory,
 } from "@/services/category/category.service";
 import {
   createPerson,
-  createSettlement,
   getPeople,
   getPersonHistory,
   removePerson,
   removeSettlement,
+  saveSettlement,
   updatePerson,
 } from "@/services/person/person.service";
 import { sharePerson, stopSharing } from "@/services/share/share.service";
@@ -286,6 +292,22 @@ export const CATEGORY_TOOLS = [
     },
   }),
   defineTool({
+    name: "rename_tag",
+    title: "Rename or merge a tag",
+    description:
+      "Rename a tag everywhere. If the new name is already a tag, the two become one.",
+    kind: "change",
+    input: z.strictObject({
+      tag: referenceSchema,
+      name: z.string().min(1).max(TAG_NAME_LENGTH),
+    }),
+    run: async (userId, { tag, name }) => {
+      const { id } = pick(await getTags(userId), tag.replace(/^#/, ""), "tag");
+      unwrap(await renameTag(userId, id, parseTagName(name)));
+      return { renamed: tag, name: parseTagName(name) };
+    },
+  }),
+  defineTool({
     name: "delete_tag",
     title: "Delete a tag",
     description: "Remove a tag from every entry. The entries stay.",
@@ -405,9 +427,61 @@ export const PERSON_TOOLS = [
             : null,
         }),
       );
-      const { id } = unwrap(await createSettlement(userId, value));
+      const { id } = unwrap(await saveSettlement(userId, null, value));
       const { balance } = await findPerson(userId, person.id);
       return { id, balance: toRupees(balance) };
+    },
+  }),
+  defineTool({
+    name: "update_settlement",
+    title: "Edit a settlement",
+    description:
+      "Change only the fields you send. The id is in get_person's history.",
+    kind: "change",
+    input: z.strictObject({
+      person: referenceSchema,
+      id: idSchema,
+      amount: amountSchema.optional(),
+      direction: z.enum(["THEY_PAID_ME", "I_PAID_THEM"]).optional(),
+      date: dateSchema.optional(),
+      account: referenceSchema.nullable().optional(),
+      note: z.string().max(SETTLEMENT_NOTE_LENGTH).optional(),
+    }),
+    run: async (userId, input) => {
+      const [person, accounts] = await Promise.all([
+        findPerson(userId, input.person),
+        getAccounts(userId),
+      ]);
+      const item = (await getPersonHistory(userId, person.id)).find(
+        ({ id }) => id === input.id,
+      );
+
+      if (!item?.settlement) {
+        throw new McpToolError("That settlement no longer exists.");
+      }
+
+      const { settlement } = item;
+      const { value } = unwrap(
+        parseSettlementInput({
+          personId: person.id,
+          amount: input.amount ? toPaise(input.amount) : settlement.amount,
+          direction: input.direction
+            ? input.direction === "I_PAID_THEM"
+              ? "PAID"
+              : "RECEIVED"
+            : settlement.direction,
+          date: input.date ?? item.date,
+          note: input.note ?? settlement.note,
+          accountId: input.account
+            ? pick(accounts, input.account, "account").id
+            : input.account === null
+              ? null
+              : settlement.accountId,
+        }),
+      );
+      unwrap(await saveSettlement(userId, item.id, value));
+      const { balance } = await findPerson(userId, person.id);
+      return { updated: item.id, balance: toRupees(balance) };
     },
   }),
   defineTool({

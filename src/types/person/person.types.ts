@@ -22,6 +22,8 @@ export interface SettlementInput {
   accountId: string | null;
 }
 
+export type SettlementDraft = Omit<SettlementInput, "personId" | "date">;
+
 export interface PersonHistoryItem {
   id: string;
   kind: "entry" | "settlement";
@@ -29,6 +31,7 @@ export interface PersonHistoryItem {
   detail: string;
   date: string;
   change: number;
+  settlement?: SettlementDraft;
 }
 
 export type CreatePersonResult =
@@ -69,6 +72,7 @@ export interface PersonDetailProps {
 }
 
 export interface SettleFormProps {
+  settlement: PersonHistoryItem | null;
   person: PersonView;
   accounts: AccountView[];
   today: string;

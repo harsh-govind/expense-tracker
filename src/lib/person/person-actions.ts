@@ -2,13 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 
-import { parsePersonInput, parseSettlementInput } from "@/lib/person/person-input";
+import {
+  parsePersonInput,
+  parseSettlementInput,
+} from "@/lib/person/person-input";
 import { requireUser } from "@/services/auth/session.service";
 import {
   createPerson,
-  createSettlement,
   removePerson,
   removeSettlement,
+  saveSettlement,
   updatePerson,
 } from "@/services/person/person.service";
 import type { ActionResult } from "@/types/action/action.types";
@@ -52,7 +55,8 @@ export async function removePersonAction(id: string): Promise<ActionResult> {
   return result;
 }
 
-export async function createSettlementAction(
+export async function saveSettlementAction(
+  id: string | null,
   input: unknown,
 ): Promise<ActionResult> {
   const user = await requireUser();
@@ -62,7 +66,11 @@ export async function createSettlementAction(
     return parsed;
   }
 
-  const result = await createSettlement(user.id, parsed.value);
+  const result = await saveSettlement(
+    user.id,
+    id ? String(id) : null,
+    parsed.value,
+  );
   revalidatePath("/", "layout");
   return result;
 }

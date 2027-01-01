@@ -33,6 +33,7 @@ export function PersonDetail({
   today,
 }: PersonDetailProps) {
   const { isPending, run, confirmation } = useAction();
+  const [settlement, setSettlement] = useState<PersonHistoryItem | null>(null);
   const [sheet, setSheet] = useState<"edit" | "settle" | null>(null);
 
   function renderItem(item: PersonHistoryItem) {
@@ -80,7 +81,14 @@ export function PersonDetail({
               {formatMoney(Math.abs(person.balance))}
             </p>
           </div>
-          <Button onClick={() => setSheet("settle")}>Settle up</Button>
+          <Button
+            onClick={() => {
+              setSettlement(null);
+              setSheet("settle");
+            }}
+          >
+            Settle up
+          </Button>
         </div>
       </Card>
       <Card title="History">
@@ -96,8 +104,17 @@ export function PersonDetail({
                     {renderItem(item)}
                   </Link>
                 ) : (
-                  <div className="flex items-center gap-3 py-3">
-                    {renderItem(item)}
+                  <div className="flex items-center gap-3">
+                    <PlainButton
+                      aria-label={`Edit: ${item.title}`}
+                      onClick={() => {
+                        setSettlement(item);
+                        setSheet("settle");
+                      }}
+                      className="flex min-w-0 flex-1 items-center gap-3 py-3 text-left"
+                    >
+                      {renderItem(item)}
+                    </PlainButton>
                     <PlainButton
                       aria-label="Delete this settlement"
                       disabled={isPending}
@@ -132,12 +149,19 @@ export function PersonDetail({
       />
       <HistoryLink itemId={person.id} />
       <Sheet
-        title={sheet === "settle" ? "Settle up" : "Edit person"}
+        title={
+          sheet !== "settle"
+            ? "Edit person"
+            : settlement
+              ? "Edit settlement"
+              : "Settle up"
+        }
         isOpen={sheet !== null}
         onClose={() => setSheet(null)}
       >
         {sheet === "settle" ? (
           <SettleForm
+            settlement={settlement}
             person={person}
             accounts={accounts}
             today={today}
