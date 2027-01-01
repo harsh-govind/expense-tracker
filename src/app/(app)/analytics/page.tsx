@@ -58,7 +58,7 @@ export default async function AnalyticsPage({
                 aria-current={isActive ? "true" : undefined}
                 className={joinClassNames(
                   "flex min-h-9 items-center rounded-lg px-3 text-sm font-medium",
-                  isActive ? "bg-surface shadow-sm" : "text-secondary",
+                  isActive ? "bg-surface shadow-sm dark:bg-border" : "text-secondary",
                 )}
               >
                 {label}

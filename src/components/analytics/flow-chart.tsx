@@ -38,7 +38,7 @@ export function FlowChart({ points }: FlowChartProps) {
         role="group"
         aria-label="Income and spending by month"
         onMouseLeave={() => setActiveKey(null)}
-        className="relative mt-5 flex h-40 items-end border-b"
+        className="relative mt-5 flex h-40 items-end border-b pr-11"
       >
         {[1, 0.5].map((level) => (
           <span
@@ -47,7 +47,7 @@ export function FlowChart({ points }: FlowChartProps) {
             style={{ bottom: `${level * 100}%` }}
             className="pointer-events-none absolute inset-x-0 border-t"
           >
-            <span className="absolute right-0 bg-surface pl-1 text-[11px] text-subtle">
+            <span className="absolute top-0.5 right-0 text-[11px] text-subtle">
               {formatCompactMoney(max * level)}
             </span>
           </span>
@@ -79,7 +79,7 @@ export function FlowChart({ points }: FlowChartProps) {
           </button>
         ))}
       </div>
-      <div aria-hidden="true" className="mt-1.5 flex text-[11px] text-subtle">
+      <div aria-hidden="true" className="mt-1.5 flex pr-11 text-[11px] text-subtle">
         {points.map(({ key, axisLabel }) => (
           <span key={key} className="min-w-0 flex-1 text-center">
             {axisLabel}
