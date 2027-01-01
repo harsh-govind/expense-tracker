@@ -40,7 +40,7 @@ async function send(
     throw new Error("Attachment storage isn't set up.");
   }
 
-  const url = `${R2_ENDPOINT?.replace(/\/+$/, "")}/${R2_BUCKET}/${ATTACHMENT_STORAGE.prefix}/${userId}/${id}`;
+  const url = `${R2_ENDPOINT?.replace(/\/+$/, "")}/${R2_BUCKET}/${userId}/${ATTACHMENT_STORAGE.folder}/${id}`;
   let status: number | string = "no response";
 
   for (let attempt = 0; attempt < ATTACHMENT_STORAGE.attempts; attempt += 1) {

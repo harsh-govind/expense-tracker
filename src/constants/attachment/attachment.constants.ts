@@ -13,7 +13,7 @@ export const ATTACHMENT_ACCEPT = "image/*,application/pdf";
 export const ATTACHMENT_STORAGE = {
   region: "auto",
   service: "s3",
-  prefix: "attachments",
+  folder: "attachments",
   attempts: 3,
   timeoutMs: 20_000,
 } as const;
