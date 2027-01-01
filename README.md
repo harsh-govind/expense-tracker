@@ -11,6 +11,7 @@ Track spending, split it with people and see where it goes. Works on the web and
 - **People**: split equally, by percent or by amount, whoever paid. See who owes whom and settle up. People don't need an account.
 - **Budgets**: cap all spending or any mix of categories, tags and accounts. Repeat weekly, monthly, every 3 months or yearly from any date, or run once. Carry over what's left, get warned before you go over, and look back at past periods.
 - **Analytics**: spending by day or month, category, account and tag, and income against spending. Split expenses count only your share.
+- **MCP**: connect Claude or any MCP app and manage everything by asking. You sign in, choose view only or changes, see a log of every call and disconnect at any time.
 
 ## Stack
 
@@ -64,6 +65,15 @@ git push heroku main
 ```
 
 Add the optional variables above for Google and email, and `https://<your-app>/api/auth/callback/google` to the Google client.
+
+## Connect Claude
+
+The MCP server is at `<BETTER_AUTH_URL>/api/mcp`. Claude on the web and phone needs a public HTTPS address.
+
+- **Claude**: Settings, Connectors, add a custom connector and paste the address.
+- **Claude Code**: `claude mcp add --transport http expense-tracker <address>`, then `/mcp` to sign in.
+
+Connected apps and their log are in Settings, under Connections.
 
 ## Scripts
 
