@@ -1,0 +1,15 @@
+import { APP_ROUTES } from "@/constants/app/app.constants";
+import type { NavItem } from "@/types/layout/layout.types";
+
+export const TAB_ITEMS: NavItem[] = [
+  { label: "Home", href: APP_ROUTES.home, icon: "home" },
+  { label: "Activity", href: APP_ROUTES.activity, icon: "activity" },
+  { label: "People", href: APP_ROUTES.people, icon: "people" },
+  { label: "Analytics", href: APP_ROUTES.analytics, icon: "analytics" },
+];
+
+export const SIDEBAR_ITEMS: NavItem[] = [
+  ...TAB_ITEMS,
+  { label: "Accounts", href: APP_ROUTES.accounts, icon: "wallet" },
+  { label: "Settings", href: APP_ROUTES.settings, icon: "settings" },
+];
