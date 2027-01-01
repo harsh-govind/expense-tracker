@@ -1,0 +1,187 @@
+import "server-only";
+
+import { cache } from "react";
+
+import { prisma } from "@/lib/database/prisma";
+import { parseTone } from "@/lib/icon/icon-input";
+import type { AccountInput, AccountView } from "@/types/account/account.types";
+import type { ActionResult } from "@/types/action/action.types";
+
+const MISSING_ACCOUNT = "That account no longer exists.";
+
+export const getAccounts = cache(
+  async (userId: string): Promise<AccountView[]> => {
+    const [accounts, outgoing, incoming, settlements] = await Promise.all([
+      prisma.moneyAccount.findMany({
+        where: { userId },
+        orderBy: { createdAt: "asc" },
+      }),
+      prisma.entry.groupBy({
+        by: ["accountId", "type"],
+        where: { userId, accountId: { not: null } },
+        _sum: { amount: true },
+      }),
+      prisma.entry.groupBy({
+        by: ["toAccountId"],
+        where: { userId, toAccountId: { not: null } },
+        _sum: { amount: true },
+      }),
+      prisma.settlement.groupBy({
+        by: ["accountId", "direction"],
+        where: { userId, accountId: { not: null } },
+        _sum: { amount: true },
+      }),
+    ]);
+    const owners = new Map(
+      accounts.map(({ id, linkedAccountId }) => [id, linkedAccountId ?? id]),
+    );
+    const balances = new Map(
+      accounts.map(({ id, openingBalance }) => [id, Number(openingBalance)]),
+    );
+
+    function add(accountId: string | null, amount: bigint | null, sign: 1 | -1) {
+      const owner = owners.get(accountId ?? "");
+
+      if (owner) {
+        balances.set(
+          owner,
+          (balances.get(owner) ?? 0) + sign * Number(amount ?? 0),
+        );
+      }
+    }
+
+    for (const row of outgoing) {
+      add(row.accountId, row._sum.amount, row.type === "INCOME" ? 1 : -1);
+    }
+
+    for (const row of incoming) {
+      add(row.toAccountId, row._sum.amount, 1);
+    }
+
+    for (const row of settlements) {
+      add(
+        row.accountId,
+        row._sum.amount,
+        row.direction === "RECEIVED" ? 1 : -1,
+      );
+    }
+
+    return accounts.map((account) => ({
+      id: account.id,
+      name: account.name,
+      type: account.type,
+      tone: parseTone(account.tone),
+      lastFour: account.lastFour,
+      openingBalance: Number(account.openingBalance),
+      creditLimit:
+        account.creditLimit === null ? null : Number(account.creditLimit),
+      linkedAccountId: account.linkedAccountId,
+      balance: balances.get(owners.get(account.id) ?? account.id) ?? 0,
+      isArchived: account.archivedAt !== null,
+    }));
+  },
+);
+
+async function isLinkable(userId: string, accountId: string | null) {
+  if (!accountId) {
+    return true;
+  }
+
+  const count = await prisma.moneyAccount.count({
+    where: { id: accountId, userId, type: "BANK", archivedAt: null },
+  });
+  return count === 1;
+}
+
+export async function createAccount(
+  userId: string,
+  input: AccountInput,
+): Promise<ActionResult> {
+  if (!(await isLinkable(userId, input.linkedAccountId))) {
+    return { ok: false, error: "Pick one of your bank accounts." };
+  }
+
+  await prisma.moneyAccount.create({ data: { ...input, userId } });
+  return { ok: true };
+}
+
+export async function updateAccount(
+  userId: string,
+  id: string,
+  input: AccountInput,
+): Promise<ActionResult> {
+  const { type, ...data } = input;
+
+  if (!(await isLinkable(userId, input.linkedAccountId))) {
+    return { ok: false, error: "Pick one of your bank accounts." };
+  }
+
+  const { count } = await prisma.moneyAccount.updateMany({
+    where: { id, userId, type },
+    data,
+  });
+  return count ? { ok: true } : { ok: false, error: MISSING_ACCOUNT };
+}
+
+export async function removeAccount(
+  userId: string,
+  id: string,
+): Promise<ActionResult> {
+  const account = await prisma.moneyAccount.findFirst({
+    where: { id, userId },
+    select: {
+      debitCards: { where: { archivedAt: null }, select: { id: true } },
+      _count: {
+        select: {
+          entries: true,
+          incoming: true,
+          settlements: true,
+          debitCards: true,
+        },
+      },
+    },
+  });
+
+  if (!account) {
+    return { ok: false, error: MISSING_ACCOUNT };
+  }
+
+  if (account.debitCards.length) {
+    return { ok: false, error: "Remove its debit card first." };
+  }
+
+  if (Object.values(account._count).some(Boolean)) {
+    await prisma.moneyAccount.update({
+      where: { id },
+      data: { archivedAt: new Date() },
+    });
+  } else {
+    await prisma.moneyAccount.delete({ where: { id } });
+  }
+
+  return { ok: true };
+}
+
+export async function restoreAccount(
+  userId: string,
+  id: string,
+): Promise<ActionResult> {
+  const account = await prisma.moneyAccount.findFirst({
+    where: { id, userId },
+    select: { linkedAccountId: true },
+  });
+
+  if (!account) {
+    return { ok: false, error: MISSING_ACCOUNT };
+  }
+
+  if (!(await isLinkable(userId, account.linkedAccountId))) {
+    return { ok: false, error: "Restore its bank account first." };
+  }
+
+  await prisma.moneyAccount.update({
+    where: { id },
+    data: { archivedAt: null },
+  });
+  return { ok: true };
+}

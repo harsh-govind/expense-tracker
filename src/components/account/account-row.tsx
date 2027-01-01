@@ -1,0 +1,41 @@
+import { IconTile } from "@/components/icon/icon-tile";
+import { ACCOUNT_TYPES } from "@/constants/account/account.constants";
+import { formatMoney } from "@/lib/money/money";
+import type { AccountRowProps } from "@/types/account/account.types";
+
+export function AccountRow({ account, linkedName }: AccountRowProps) {
+  const { label, icon } = ACCOUNT_TYPES[account.type];
+  const isCredit = account.type === "CREDIT_CARD";
+  const due = Math.max(0, -account.balance);
+  const detail = [
+    linkedName ? `Uses ${linkedName}` : label,
+    account.lastFour ? `•• ${account.lastFour}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <span className="flex w-full min-w-0 items-center gap-3 text-left">
+      <IconTile name={icon} tone={account.tone} />
+      <span className="grid min-w-0 flex-1">
+        <span className="truncate text-[15px] font-medium">{account.name}</span>
+        <span className="truncate text-[13px] text-subtle">{detail}</span>
+      </span>
+      {account.type === "DEBIT_CARD" ? null : (
+        <span className="grid shrink-0 justify-items-end">
+          <span className="text-[15px] font-medium tabular-nums">
+            {formatMoney(isCredit && due ? due : account.balance)}
+          </span>
+          {isCredit ? (
+            <span className="text-[13px] text-subtle tabular-nums">
+              {due ? "due" : "nothing due"}
+              {account.creditLimit
+                ? ` · ${formatMoney(account.creditLimit - due)} left`
+                : ""}
+            </span>
+          ) : null}
+        </span>
+      )}
+    </span>
+  );
+}
