@@ -6,12 +6,14 @@ import { useEffect, useRef, useTransition } from "react";
 import { Icon } from "@/components/icon/icon";
 import { Input, Select } from "@/components/ui/field";
 import { ENTRY_TYPES } from "@/constants/entry/entry.constants";
+import { formatDate } from "@/lib/date/date";
 import type { EntryFiltersProps } from "@/types/entry/entry.types";
 
-const SELECT_CLASSES = "w-auto! max-w-44 shrink-0 text-sm!";
+const SELECT_CLASSES = "max-w-44 shrink-0";
 
 export function EntryFilters({
   filters,
+  months,
   accounts,
   categories,
   tags,
@@ -79,14 +81,20 @@ export function EntryFilters({
         />
       </div>
       <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 md:mx-0 md:flex-wrap md:px-0">
-        <Input
-          type="month"
+        <Select
           name="month"
           aria-label="Month"
           defaultValue={filters.month ?? ""}
           onChange={apply}
           className={SELECT_CLASSES}
-        />
+        >
+          <option value="">All time</option>
+          {months.map((month) => (
+            <option key={month} value={month}>
+              {formatDate(`${month}-01`, { month: "short", year: "numeric" })}
+            </option>
+          ))}
+        </Select>
         <Select
           name="type"
           aria-label="Type"

@@ -1,3 +1,4 @@
+import { Icon } from "@/components/icon/icon";
 import { joinClassNames } from "@/lib/styles/class-names";
 import type {
   FieldProps,
@@ -11,7 +12,7 @@ const CONTROL_CLASSES =
 
 export function Field({ label, hint, children }: FieldProps) {
   return (
-    <label className="grid min-w-0 gap-1.5">
+    <label className="grid min-w-0 content-start gap-1.5">
       <span className="text-[13px] font-medium text-secondary">{label}</span>
       {children}
       {hint ? <span className="text-[13px] text-subtle">{hint}</span> : null}
@@ -27,7 +28,19 @@ export function Input({ className, ...props }: InputProps) {
 
 export function Select({ className, ...props }: SelectProps) {
   return (
-    <select className={joinClassNames(CONTROL_CLASSES, className)} {...props} />
+    <span className={joinClassNames("relative block min-w-0", className)}>
+      <select
+        className={joinClassNames(
+          CONTROL_CLASSES,
+          "appearance-none truncate pr-9",
+        )}
+        {...props}
+      />
+      <Icon
+        name="next"
+        className="pointer-events-none absolute top-3.5 right-3 size-4 rotate-90 text-subtle"
+      />
+    </span>
   );
 }
 

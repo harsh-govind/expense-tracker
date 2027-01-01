@@ -90,7 +90,7 @@ export default async function HomePage() {
         ) : (
           <EmptyState
             title="Add your first expense"
-            description="Type an amount, tap a category, save. That's it."
+            description="Type an amount, pick a category and save."
             action={
               <Link href={APP_ROUTES.add} className={buttonClassName()}>
                 <Icon name="plus" />

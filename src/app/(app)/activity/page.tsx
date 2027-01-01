@@ -8,10 +8,11 @@ import { buttonClassName } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
 import { APP_ROUTES } from "@/constants/app/app.constants";
 import {
+  ENTRY_FILTER_MONTHS,
   ENTRY_MAX_RESULTS,
   ENTRY_PAGE_SIZE,
 } from "@/constants/entry/entry.constants";
-import { todayKey } from "@/lib/date/date";
+import { addMonths, todayKey } from "@/lib/date/date";
 import { parseEntryFilters } from "@/lib/entry/entry-input";
 import { getAccounts } from "@/services/account/account.service";
 import { requireUser } from "@/services/auth/session.service";
@@ -34,6 +35,15 @@ export default async function ActivityPage({
     getCategories(user.id),
     getTags(user.id),
   ]);
+  const today = todayKey();
+  const months = Array.from({ length: ENTRY_FILTER_MONTHS }, (_, index) =>
+    addMonths(today.slice(0, 7), -index),
+  );
+
+  if (filters.month && !months.includes(filters.month)) {
+    months.push(filters.month);
+  }
+
   const more = new URLSearchParams(
     Object.entries(params).filter(
       (pair): pair is [string, string] => typeof pair[1] === "string",
@@ -46,13 +56,14 @@ export default async function ActivityPage({
       <PageHeader title="Activity" />
       <EntryFilters
         filters={filters}
+        months={months}
         accounts={accounts}
         categories={categories}
         tags={tags}
       />
       <Card>
         {entries.length ? (
-          <EntryList entries={entries} today={todayKey()} />
+          <EntryList entries={entries} today={today} />
         ) : (
           <EmptyState
             title="Nothing here"

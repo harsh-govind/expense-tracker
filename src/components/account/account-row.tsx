@@ -7,6 +7,16 @@ export function AccountRow({ account, linkedName }: AccountRowProps) {
   const { label, icon } = ACCOUNT_TYPES[account.type];
   const isCredit = account.type === "CREDIT_CARD";
   const due = Math.max(0, -account.balance);
+  const creditDetail = isCredit
+    ? [
+        due ? "due" : null,
+        account.creditLimit
+          ? `${formatMoney(account.creditLimit - due)} left`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
   const detail = [
     linkedName ? `Uses ${linkedName}` : label,
     account.lastFour ? `•• ${account.lastFour}` : null,
@@ -26,12 +36,9 @@ export function AccountRow({ account, linkedName }: AccountRowProps) {
           <span className="text-[15px] font-medium tabular-nums">
             {formatMoney(isCredit && due ? due : account.balance)}
           </span>
-          {isCredit ? (
+          {creditDetail ? (
             <span className="text-[13px] text-subtle tabular-nums">
-              {due ? "due" : "nothing due"}
-              {account.creditLimit
-                ? ` · ${formatMoney(account.creditLimit - due)} left`
-                : ""}
+              {creditDetail}
             </span>
           ) : null}
         </span>

@@ -25,4 +25,6 @@ export const ENTRY_LIMITS = {
 
 export const ENTRY_PAGE_SIZE = 50;
 
+export const ENTRY_FILTER_MONTHS = 24;
+
 export const ENTRY_MAX_RESULTS = 2000;

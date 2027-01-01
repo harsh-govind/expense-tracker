@@ -107,6 +107,7 @@ export interface EntryListProps {
 
 export interface EntryFiltersProps {
   filters: EntryFilters;
+  months: string[];
   accounts: AccountView[];
   categories: CategoryView[];
   tags: TagView[];
