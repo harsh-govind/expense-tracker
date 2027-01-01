@@ -5,6 +5,7 @@ import { betterAuth } from "better-auth";
 
 import { AUTH_MIN_PASSWORD_LENGTH } from "@/constants/auth/auth.constants";
 import { prisma } from "@/lib/database/prisma";
+import { seedUser } from "@/services/category/category.service";
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -24,6 +25,13 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
+  databaseHooks: {
+    user: {
+      create: {
+        after: (user) => seedUser(user.id),
+      },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: AUTH_MIN_PASSWORD_LENGTH,

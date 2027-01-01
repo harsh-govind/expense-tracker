@@ -9,7 +9,7 @@ export default async function AppLayout({ children }: AppLayoutProps) {
     <div className="flex min-h-dvh">
       <AppNav />
       <main className="min-w-0 flex-1 px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+6rem)] md:px-8 md:pt-8 md:pb-12">
-        <div className="mx-auto grid max-w-3xl gap-4">{children}</div>
+        <div className="mx-auto grid max-w-3xl grid-cols-1 gap-4">{children}</div>
       </main>
     </div>
   );
