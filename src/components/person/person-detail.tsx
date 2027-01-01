@@ -97,7 +97,13 @@ export function PersonDetail({
                       type="button"
                       aria-label="Delete this settlement"
                       disabled={isPending}
-                      onClick={() => run(() => removeSettlementAction(item.id))}
+                      onClick={() =>
+                        run(
+                          () => removeSettlementAction(item.id),
+                          undefined,
+                          "Delete this settlement?",
+                        )
+                      }
                       className="-my-2 -mr-2 flex size-11 items-center justify-center rounded-full text-subtle hover:bg-muted"
                     >
                       <Icon name="trash" className="size-4.5" />

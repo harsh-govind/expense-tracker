@@ -76,7 +76,13 @@ export function CategoryManager({ categories, tags }: CategoryManagerProps) {
                   type="button"
                   aria-label={`Delete tag ${tag.name}`}
                   disabled={isPending}
-                  onClick={() => run(() => removeTagAction(tag.id))}
+                  onClick={() =>
+                    run(
+                      () => removeTagAction(tag.id),
+                      undefined,
+                      `Remove #${tag.name} from every entry?`,
+                    )
+                  }
                   className="flex size-10 items-center justify-center text-subtle hover:text-foreground"
                 >
                   <Icon name="close" className="size-4" />

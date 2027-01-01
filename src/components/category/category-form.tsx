@@ -48,9 +48,15 @@ export function CategoryForm({ category, type, onDone }: CategoryFormProps) {
         <Button
           variant="danger"
           disabled={isPending}
-          onClick={() => run(() => removeCategoryAction(category.id), onDone)}
+          onClick={() =>
+            run(
+              () => removeCategoryAction(category.id),
+              onDone,
+              "Delete this category? Its entries stay, without a category.",
+            )
+          }
         >
-          Delete, and leave its entries uncategorized
+          Delete category
         </Button>
       ) : null}
     </form>

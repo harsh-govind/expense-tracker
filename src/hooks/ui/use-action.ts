@@ -8,7 +8,15 @@ import type { ActionResult } from "@/types/action/action.types";
 export function useAction() {
   const [isPending, startTransition] = useTransition();
 
-  function run(action: () => Promise<ActionResult>, onDone?: () => void) {
+  function run(
+    action: () => Promise<ActionResult>,
+    onDone?: () => void,
+    question?: string,
+  ) {
+    if (question && !window.confirm(question)) {
+      return;
+    }
+
     startTransition(async () => {
       try {
         const result = await action();
