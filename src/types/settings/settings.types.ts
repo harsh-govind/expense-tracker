@@ -11,3 +11,8 @@ export interface PasswordFormProps {
   hasPassword: boolean;
   onDone: () => void;
 }
+
+export interface DeleteAccountFormProps {
+  email: string;
+  hasPassword: boolean;
+}

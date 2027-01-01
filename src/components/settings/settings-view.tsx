@@ -10,6 +10,7 @@ import { GoogleMark } from "@/components/brand/google-mark";
 import { Icon } from "@/components/icon/icon";
 import { PageHeader } from "@/components/layout/page-header";
 import { InstallCard } from "@/components/pwa/install-card";
+import { DeleteAccountForm } from "@/components/settings/delete-account-form";
 import { PasswordForm } from "@/components/settings/password-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -23,6 +24,8 @@ import type { SettingsProps } from "@/types/settings/settings.types";
 
 const LINKS = [
   { label: "Notifications", href: APP_ROUTES.notifications, icon: "bell" },
+  { label: "Savings goals", href: APP_ROUTES.goals, icon: "goal" },
+  { label: "Import and export", href: APP_ROUTES.data, icon: "data" },
   { label: "History", href: APP_ROUTES.history, icon: "history" },
   {
     label: "Connect Claude and other apps",
@@ -54,6 +57,7 @@ export function SettingsView({
     () => false,
   );
   const [isEditingPassword, setIsEditingPassword] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const selected = THEMES.find(({ value }) => value === theme)?.value;
 
@@ -146,6 +150,16 @@ export function SettingsView({
       <Button variant="secondary" isPending={isPending} onClick={signOut}>
         Sign out
       </Button>
+      <Button variant="danger" onClick={() => setIsDeleting(true)}>
+        Delete account
+      </Button>
+      <Sheet
+        title="Delete your account"
+        isOpen={isDeleting}
+        onClose={() => setIsDeleting(false)}
+      >
+        <DeleteAccountForm email={email} hasPassword={hasPassword} />
+      </Sheet>
       <Sheet
         title={hasPassword ? "Change password" : "Set a password"}
         isOpen={isEditingPassword}
