@@ -16,7 +16,7 @@ function groupByDay(entries: EntryView[]) {
     date,
     items,
     spent: items
-      .filter(({ type }) => type === "EXPENSE")
+      .filter(({ type, isRecord }) => type === "EXPENSE" && !isRecord)
       .reduce((total, { myShare }) => total + myShare, 0),
   }));
 }
@@ -45,14 +45,18 @@ export function EntryList({ entries, today }: EntryListProps) {
                       {entry.title}
                     </span>
                     <span className="truncate text-[13px] text-subtle">
-                      {[entry.detail, ...entry.tags.map((tag) => `#${tag}`)]
+                      {[
+                        entry.isRecord ? "Just a record" : "",
+                        entry.detail,
+                        ...entry.tags.map((tag) => `#${tag}`),
+                      ]
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
                   </span>
                   <span className="grid shrink-0 justify-items-end">
                     <span
-                      className={`text-[15px] font-medium tabular-nums ${entry.type === "INCOME" ? "text-positive" : ""}`}
+                      className={`text-[15px] font-medium tabular-nums ${entry.isRecord ? "text-subtle" : entry.type === "INCOME" ? "text-positive" : ""}`}
                     >
                       {entry.type === "INCOME" ? "+" : ""}
                       {formatMoney(entry.myShare)}

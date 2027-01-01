@@ -102,6 +102,7 @@ export function EntryForm({
     isAutomatic: recurring?.isAutomatic ?? true,
     remindDays: recurring?.remindDays ?? null,
   });
+  const [isRecord, setIsRecord] = useState(entry?.isRecord ?? false);
   const [attachments, setAttachments] = useState(entry?.attachments ?? []);
   const [tags, setTags] = useState(entry?.tags ?? []);
   const [description, setDescription] = useState(entry?.description ?? "");
@@ -158,6 +159,7 @@ export function EntryForm({
           description,
           amount,
           date,
+          isRecord,
           accountId,
           toAccountId,
           categoryId: category?.id ?? null,
@@ -374,6 +376,17 @@ export function EntryForm({
           />
         )}
 
+        <label className="flex cursor-pointer items-center justify-between gap-3">
+          <span>
+            <span className="block text-[15px] font-medium">Just a record</span>
+            <span className="block text-[13px] text-subtle">
+              Shows in Activity only. Not in balances, budgets, analytics or
+              what people owe.
+            </span>
+          </span>
+          <Switch isOn={isRecord} onChange={setIsRecord} />
+        </label>
+
         {isExpense ? (
           <Card>
             <label className="flex min-h-7 cursor-pointer items-center gap-3">
@@ -405,7 +418,9 @@ export function EntryForm({
         <Collapsible.Root
           className="rounded-2xl border bg-surface"
           defaultOpen={Boolean(
-            entry?.tags.length || entry?.description || entry?.attachments.length,
+            entry?.tags.length ||
+              entry?.description ||
+              entry?.attachments.length,
           )}
         >
           <Collapsible.Trigger className="group flex min-h-13 w-full items-center justify-between px-4 text-[15px] font-medium">
@@ -422,7 +437,10 @@ export function EntryForm({
             className="grid grid-cols-1 gap-4 px-4 pb-4"
           >
             {options.canAddAttachments && !isRecurring ? (
-              <AttachmentInput attachments={attachments} onChange={setAttachments} />
+              <AttachmentInput
+                attachments={attachments}
+                onChange={setAttachments}
+              />
             ) : null}
             <TagInput tags={allTags} value={tags} onChange={setTags} />
             <Field label="Note">

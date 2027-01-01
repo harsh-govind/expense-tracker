@@ -33,6 +33,7 @@ export function EntryFilters({
       filters.accountId ||
       filters.categoryId ||
       filters.tagId ||
+      filters.isRecord !== null ||
       filters.month,
   );
 
@@ -166,6 +167,20 @@ export function EntryFilters({
             className={SELECT_CLASSES}
           />
         ) : null}
+        <Select
+          name="record"
+          aria-label="Records"
+          defaultValue={
+            filters.isRecord === null ? "" : filters.isRecord ? "only" : "none"
+          }
+          options={[
+            { value: "", label: "With records" },
+            { value: "none", label: "Without records" },
+            { value: "only", label: "Just records" },
+          ]}
+          onChange={(record) => apply({ record })}
+          className={SELECT_CLASSES}
+        />
         {hasFilters ? (
           <a
             href={pathname}
