@@ -5,6 +5,7 @@ import { isDuplicateError } from "@/lib/database/prisma-errors";
 import { fromDateKey, toDateKey } from "@/lib/date/date";
 import { parseTone } from "@/lib/icon/icon-input";
 import { formatMoney } from "@/lib/money/money";
+import { getSharedRefunds } from "@/services/entry/refund.service";
 import { track } from "@/services/history/history-recorder";
 import type { ActionResult, SaveResult } from "@/types/action/action.types";
 import type {
@@ -18,7 +19,7 @@ import type {
 const DUPLICATE_PERSON = "You already have someone with that name.";
 
 export async function getPeople(userId: string): Promise<PersonView[]> {
-  const [people, lent, borrowed, settlements] = await Promise.all([
+  const [people, lent, borrowed, settlements, refunds] = await Promise.all([
     prisma.person.findMany({ where: { userId }, orderBy: { name: "asc" } }),
     prisma.entryShare.groupBy({
       by: ["personId"],
@@ -38,6 +39,7 @@ export async function getPeople(userId: string): Promise<PersonView[]> {
       where: { userId },
       _sum: { amount: true },
     }),
+    getSharedRefunds(userId),
   ]);
   const balances = new Map<string, number>();
 
@@ -53,6 +55,10 @@ export async function getPeople(userId: string): Promise<PersonView[]> {
 
   for (const row of borrowed) {
     add(row.paidById, -Number(row._sum.myShare ?? 0));
+  }
+
+  for (const { personId, part } of refunds) {
+    add(personId, -part);
   }
 
   for (const row of settlements) {
@@ -72,7 +78,7 @@ export async function getPersonHistory(
   userId: string,
   personId: string,
 ): Promise<PersonHistoryItem[]> {
-  const [entries, settlements] = await Promise.all([
+  const [entries, settlements, refunds] = await Promise.all([
     prisma.entry.findMany({
       where: {
         userId,
@@ -89,6 +95,7 @@ export async function getPersonHistory(
       where: { userId, personId },
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     }),
+    getSharedRefunds(userId, personId),
   ]);
 
   const items = [
@@ -105,6 +112,17 @@ export async function getPersonHistory(
           : Number(entry.shares[0]?.amount ?? 0),
       };
       return { item, createdAt: entry.createdAt };
+    }),
+    ...refunds.map(({ id, title, amount, part, date, createdAt }) => {
+      const item: PersonHistoryItem = {
+        id,
+        kind: "refund",
+        title: `Refund: ${title}`,
+        detail: `You got ${formatMoney(amount)} back`,
+        date,
+        change: -part,
+      };
+      return { item, createdAt };
     }),
     ...settlements.map((settlement) => {
       const item: PersonHistoryItem = {

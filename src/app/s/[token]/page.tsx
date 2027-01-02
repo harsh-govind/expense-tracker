@@ -63,7 +63,9 @@ export default async function SharePage({ params }: SharePageProps) {
                       ? change > 0
                         ? ` · ${ownerName} paid`
                         : " · You paid"
-                      : ""}
+                      : kind === "refund"
+                        ? ` · ${ownerName} got money back`
+                        : ""}
                   </span>
                 </span>
                 <span

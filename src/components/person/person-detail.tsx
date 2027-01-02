@@ -96,7 +96,7 @@ export function PersonDetail({
           <ul className="-my-1 divide-y">
             {history.map((item) => (
               <li key={item.id}>
-                {item.kind === "entry" ? (
+                {item.kind !== "settlement" ? (
                   <Link
                     href={`/entries/${item.id}`}
                     className="flex items-center gap-3 py-3"

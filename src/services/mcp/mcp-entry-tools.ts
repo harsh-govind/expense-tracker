@@ -109,7 +109,7 @@ const refundSchema = entrySchema.extend({
     .nullable()
     .optional()
     .describe(
-      "Only for income: the id of the expense this money refunds, in full or in part. It then comes off that expense's spending instead of counting as income.",
+      "Only for income: the id of the expense this money refunds, in full or in part. It then comes off that expense's spending instead of counting as income. On a split expense, each person's part also comes off what they owe, so don't add a settlement for it.",
     ),
 });
 

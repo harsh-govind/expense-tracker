@@ -8,7 +8,7 @@ import {
 import { prisma } from "@/lib/database/prisma";
 import { toDateKey } from "@/lib/date/date";
 import { parseEntryFilters } from "@/lib/entry/entry-filters";
-import { getRefundShare } from "@/lib/entry/refund";
+import { getRefundShare, splitRefund } from "@/lib/entry/refund";
 import { parseText } from "@/lib/input/input";
 import { formatMoney } from "@/lib/money/money";
 import { getEntryWhere } from "@/services/entry/entry-where";
@@ -16,6 +16,7 @@ import type {
   EntryInput,
   RefundedExpense,
   RefundTarget,
+  SharedRefund,
 } from "@/types/entry/entry.types";
 
 function getTargetSelect(refundId: string | null) {
@@ -160,4 +161,90 @@ export async function getRefundedExpenses(
 
 export function sumRefunds(expenses: RefundedExpense[]) {
   return expenses.reduce((total, { refunded }) => total + refunded, 0);
+}
+
+export async function getSharedRefunds(
+  userId: string,
+  personId?: string,
+): Promise<SharedRefund[]> {
+  const expenses = await prisma.entry.findMany({
+    where: {
+      userId,
+      type: "EXPENSE",
+      isRecord: false,
+      refunds: { some: { isRecord: false } },
+      OR: [
+        { paidById: personId ?? { not: null } },
+        {
+          paidById: null,
+          shares: { some: { personId: personId ?? { not: null } } },
+        },
+      ],
+    },
+    select: {
+      title: true,
+      amount: true,
+      myShare: true,
+      paidById: true,
+      shares: {
+        where: { personId: { not: null } },
+        select: { personId: true, amount: true },
+        orderBy: { id: "asc" },
+      },
+      refunds: {
+        where: { isRecord: false },
+        select: { id: true, amount: true, date: true, createdAt: true },
+        orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+      },
+    },
+  });
+  const refunds: SharedRefund[] = [];
+
+  for (const { title, paidById, ...expense } of expenses) {
+    const amount = Number(expense.amount);
+    const myShare = Number(expense.myShare);
+    // When someone else paid, everyone else's part of the money goes to them.
+    const people = paidById
+      ? [{ personId: paidById, share: amount - myShare }]
+      : expense.shares.map((share) => ({
+          personId: share.personId,
+          share: Number(share.amount),
+        }));
+    const split = (refunded: number) =>
+      splitRefund(
+        refunded,
+        amount,
+        myShare,
+        people.map(({ share }) => share),
+      );
+    let refunded = 0;
+
+    for (const refund of expense.refunds) {
+      const before = split(refunded);
+      refunded += Number(refund.amount);
+      const after = split(refunded);
+
+      people.forEach((person, index) => {
+        const part = after[index] - before[index];
+
+        if (
+          part &&
+          person.personId &&
+          (!personId || personId === person.personId)
+        ) {
+          refunds.push({
+            id: refund.id,
+            personId: person.personId,
+            title,
+            amount: Number(refund.amount),
+            part,
+            date: toDateKey(refund.date),
+            createdAt: refund.createdAt,
+          });
+        }
+      });
+    }
+  }
+
+  return refunds;
 }

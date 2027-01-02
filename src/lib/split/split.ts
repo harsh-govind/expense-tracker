@@ -6,7 +6,7 @@ import type {
 
 export const FULL_PERCENT = 10_000;
 
-function divide(total: number, weights: number[]) {
+export function divide(total: number, weights: number[]) {
   const sum = weights.reduce((all, weight) => all + weight, 0);
   const shares = weights.map((weight) => {
     const product = BigInt(total) * BigInt(weight);

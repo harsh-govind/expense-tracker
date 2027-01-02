@@ -47,6 +47,16 @@ export interface RefundTarget extends RefundLink {
   left: number;
 }
 
+export interface SharedRefund {
+  id: string;
+  personId: string;
+  title: string;
+  amount: number;
+  part: number;
+  date: string;
+  createdAt: Date;
+}
+
 export interface RefundedExpense {
   date: string;
   categoryId: string | null;

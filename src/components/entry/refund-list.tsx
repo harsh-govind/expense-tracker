@@ -73,7 +73,7 @@ export function RefundList({ entry }: RefundListProps) {
           </>
         )}
         {splitMode
-          ? " Your share goes down by your part. What people owe stays the same."
+          ? " Everyone's share goes down by their part, including what they owe."
           : ""}
       </p>
     </Card>

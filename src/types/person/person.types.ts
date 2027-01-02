@@ -26,7 +26,7 @@ export type SettlementDraft = Omit<SettlementInput, "personId" | "date">;
 
 export interface PersonHistoryItem {
   id: string;
-  kind: "entry" | "settlement";
+  kind: "entry" | "refund" | "settlement";
   title: string;
   detail: string;
   date: string;

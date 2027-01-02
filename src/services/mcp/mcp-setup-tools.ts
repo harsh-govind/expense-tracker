@@ -340,7 +340,7 @@ export const PERSON_TOOLS = [
     name: "get_person",
     title: "Get a person's history",
     description:
-      "What's shared with someone and how it adds up. A positive balance or change means they owe the signed-in person.",
+      "What's shared with someone and how it adds up. A positive balance or change means they owe the signed-in person. Refunds of split expenses are included.",
     kind: "read",
     input: z.strictObject({ person: referenceSchema }),
     run: async (userId, { person }) => {

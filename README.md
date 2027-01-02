@@ -8,7 +8,7 @@ Track spending, split it with people and see where it goes. Works on the web and
 
 - **Accounts**: bank accounts, credit cards, debit cards, cash and wallets. A debit card spends from its bank account. Paying a credit card bill is a transfer.
 - **Entries**: expenses, income and transfers with a title, note, category and tags. Each category has an icon from a custom SVG set.
-- **Refunds**: link money that came back to the expense it was for, in full or in parts. It comes off that expense in analytics and budgets instead of counting as income.
+- **Refunds**: link money that came back to the expense it was for, in full or in parts. It comes off that expense in analytics and budgets instead of counting as income. On a split, what people owe goes down by their part.
 - **People**: split equally, by percent or by amount, whoever paid. See who owes whom, settle up and share a balance with a link. People don't need an account.
 - **Budgets**: cap all spending or any mix of categories, tags and accounts. Repeat weekly, monthly, every 3 months or yearly from any date, or run once. Carry over what's left, get warned before you go over, and look back at past periods.
 - **Recurring**: rent, subscriptions and salary add themselves, or remind you. See everything coming up, with card bills.
@@ -105,5 +105,5 @@ Connected apps and their log are in Settings, under Connections.
 - Money is stored as whole paise, so splits always add up to the total.
 - An entry stores the full `amount` and `myShare`. Account balances use the amount, analytics use the share.
 - A refund is income with `refundOfId`. It adds to the account balance, and takes your part of it off the expense on the expense's own date, category, account and tags. Refunds can't add up to more than the expense.
-- A person's balance is what they owe from expenses you paid, minus your share of expenses they paid, adjusted by settlements.
+- A person's balance is what they owe from expenses you paid, minus your share of expenses they paid, adjusted by settlements. A refund on a split expense takes each person's part off too.
 - The currency and timezone are in `src/constants/app/app.constants.ts`.
