@@ -49,6 +49,11 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
           select: { id: true, name: true, kind: true },
           orderBy: { id: "asc" },
         },
+        refundOf: { select: { title: true } },
+        refunds: {
+          select: { id: true, title: true, amount: true },
+          orderBy: { id: "asc" },
+        },
       },
     });
 
@@ -81,6 +86,13 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
                 })
                 .sort(),
             ],
+            ["Refund for", entry.refundOf?.title ?? null],
+            [
+              "Refunds",
+              entry.refunds.map(
+                ({ title, amount }) => `${title}: ${showMoney(amount)}`,
+              ),
+            ],
             ["Tags", entry.tags.map((tag) => `#${tag.name}`)],
             ["Note", entry.description || null],
             [
@@ -103,6 +115,8 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
             categoryId: entry.categoryId,
             paidById: entry.paidById,
             splitMode: entry.splitMode,
+            refundOfId: entry.refundOfId,
+            refundIds: entry.refunds.map(({ id: refundId }) => refundId),
             shares: entry.shares.map(({ personId, amount, percent }) => ({
               personId,
               amount: Number(amount),

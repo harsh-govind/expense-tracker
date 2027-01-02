@@ -16,7 +16,11 @@ export function parseRecurringInput(
     ({ value }) => value === fields.period,
   )?.value;
   const endsOn = parseDateKey(fields.endsOn);
-  const entry = parseEntryInput({ ...fields, date: fields.startsOn });
+  const entry = parseEntryInput({
+    ...fields,
+    date: fields.startsOn,
+    refundOfId: null,
+  });
 
   if (!entry.ok) {
     return entry;

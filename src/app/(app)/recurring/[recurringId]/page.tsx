@@ -28,6 +28,8 @@ export default async function EditRecurringPage({
     id: recurring.id,
     date: recurring.startsOn,
     attachments: [],
+    refundOf: null,
+    refunds: [],
   };
 
   return (

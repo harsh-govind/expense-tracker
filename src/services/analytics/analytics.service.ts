@@ -11,6 +11,10 @@ import {
   toDateKey,
 } from "@/lib/date/date";
 import { parseIcon, parseTone } from "@/lib/icon/icon-input";
+import {
+  getRefundedExpenses,
+  sumRefunds,
+} from "@/services/entry/refund.service";
 import type {
   AnalyticsPeriod,
   AnalyticsView,
@@ -55,16 +59,17 @@ function toPoint(key: string): Omit<BarPoint, "value"> {
 }
 
 export async function getSpent(userId: string, start: string, end: string) {
-  const { _sum } = await prisma.entry.aggregate({
-    where: {
-      userId,
-      type: "EXPENSE",
-      isRecord: false,
-      date: { gte: fromDateKey(start), lt: fromDateKey(end) },
-    },
-    _sum: { myShare: true },
-  });
-  return Number(_sum.myShare ?? 0);
+  const where = {
+    userId,
+    type: "EXPENSE",
+    isRecord: false,
+    date: { gte: fromDateKey(start), lt: fromDateKey(end) },
+  } as const;
+  const [{ _sum }, refunded] = await Promise.all([
+    prisma.entry.aggregate({ where, _sum: { myShare: true } }),
+    getRefundedExpenses(where),
+  ]);
+  return Number(_sum.myShare ?? 0) - sumRefunds(refunded);
 }
 
 export async function getAnalytics(
@@ -85,8 +90,10 @@ export async function getAnalytics(
       : Array.from({ length: FLOW_MONTHS }, (_, index) =>
           addMonths(value, index - FLOW_MONTHS + 1),
         );
+  const flowDates = { gte: fromDateKey(`${flowKeys[0]}-01`), lt: dates.lt };
   const [
     days,
+    refundedExpenses,
     previousSpent,
     byCategory,
     byAccount,
@@ -100,10 +107,12 @@ export async function getAnalytics(
         userId,
         type: { in: ["EXPENSE", "INCOME"] },
         isRecord: false,
-        date: { gte: fromDateKey(`${flowKeys[0]}-01`), lt: dates.lt },
+        refundOfId: null,
+        date: flowDates,
       },
       _sum: { myShare: true },
     }),
+    getRefundedExpenses({ userId, date: flowDates }),
     getSpent(userId, previousStart, previousEnd),
     prisma.entry.groupBy({
       by: ["categoryId"],
@@ -138,6 +147,13 @@ export async function getAnalytics(
     }
   }
 
+  for (const { date, refunded } of refundedExpenses) {
+    for (const key of [date, date.slice(0, 7)]) {
+      spentByKey.set(key, (spentByKey.get(key) ?? 0) - refunded);
+    }
+  }
+
+  const refundedHere = refundedExpenses.filter(({ date }) => date >= start);
   const trend = getTrendKeys(period).map((key) => ({
     ...toPoint(key),
     value: spentByKey.get(key) ?? 0,
@@ -170,7 +186,13 @@ export async function getAnalytics(
         return {
           id: row.categoryId ?? "none",
           name: category?.name ?? "No category",
-          value: Number(row._sum.myShare ?? 0),
+          value:
+            Number(row._sum.myShare ?? 0) -
+            sumRefunds(
+              refundedHere.filter(
+                ({ categoryId }) => categoryId === row.categoryId,
+              ),
+            ),
           icon: parseIcon(category?.icon) ?? "other",
           tone: parseTone(category?.tone),
           href: category
@@ -186,7 +208,13 @@ export async function getAnalytics(
           ? {
               id: account.id,
               name: account.name,
-              value: Number(row._sum.myShare ?? 0),
+              value:
+                Number(row._sum.myShare ?? 0) -
+                sumRefunds(
+                  refundedHere.filter(
+                    ({ accountId }) => accountId === row.accountId,
+                  ),
+                ),
               icon: ACCOUNT_TYPES[account.type].icon,
               tone: parseTone(account.tone),
               href: `${APP_ROUTES.activity}?account=${account.id}${monthQuery}`,
@@ -198,10 +226,9 @@ export async function getAnalytics(
       tags.map(({ id, name, entries }) => ({
         id,
         name: `#${name}`,
-        value: entries.reduce(
-          (total, entry) => total + Number(entry.myShare),
-          0,
-        ),
+        value:
+          entries.reduce((total, entry) => total + Number(entry.myShare), 0) -
+          sumRefunds(refundedHere.filter(({ tagIds }) => tagIds.includes(id))),
         href: `${APP_ROUTES.activity}?tag=${id}${monthQuery}`,
       })),
     ),

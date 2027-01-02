@@ -95,7 +95,7 @@ export const OVERVIEW_TOOLS = [
     name: "get_analytics",
     title: "Get analytics",
     description:
-      "Spending and income for a month or a year, by day or month, category, account and tag. Give one of month or year, or neither for this month.",
+      "Spending and income for a month or a year, by day or month, category, account and tag. Refunds linked to an expense come off its spending and aren't income. Give one of month or year, or neither for this month.",
     kind: "read",
     input: z.strictObject({
       month: z

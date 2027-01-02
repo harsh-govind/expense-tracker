@@ -241,6 +241,9 @@ model Entry {
   recurringId String?
   recurring   Recurring?    @relation(fields: [recurringId], references: [id], onDelete: SetNull)
   recurringOn DateTime?     @db.Date
+  refundOfId  String?
+  refundOf    Entry?        @relation("Refund", fields: [refundOfId], references: [id], onDelete: SetNull)
+  refunds     Entry[]       @relation("Refund")
   clientKey   String?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
@@ -253,6 +256,7 @@ model Entry {
   @@index([toAccountId])
   @@index([categoryId])
   @@index([paidById])
+  @@index([refundOfId])
   @@map("entry")
 }
 

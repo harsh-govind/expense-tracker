@@ -5,6 +5,7 @@ import { prisma } from "@/lib/database/prisma";
 import { isDuplicateError } from "@/lib/database/prisma-errors";
 import { fromDateKey } from "@/lib/date/date";
 import { findLimitProblem } from "@/services/account/shared-limit.service";
+import { getRefundTarget } from "@/services/entry/refund.service";
 import { track } from "@/services/history/history-recorder";
 import { setEntryAttachments } from "@/services/attachment/attachment.service";
 import type { AttachmentLink } from "@/types/attachment/attachment.types";
@@ -40,6 +41,8 @@ interface EntryData
   }[];
   tags: string[];
   attachments?: AttachmentLink[];
+  refundOfId?: string | null;
+  refundIds?: string[];
 }
 
 interface BudgetData
@@ -154,7 +157,16 @@ function toTagLinks(userId: string, tags: string[]) {
 }
 
 const restoreEntry: Restorer<EntryData> = async (userId, id, data) => {
-  const { shares, tags, date, categoryId, attachments = [], ...fields } = data;
+  const {
+    shares,
+    tags,
+    date,
+    categoryId,
+    attachments = [],
+    refundOfId,
+    refundIds = [],
+    ...fields
+  } = data;
   const missing = await findMissing(
     userId,
     toIds([data.accountId, data.toAccountId]),
@@ -165,14 +177,30 @@ const restoreEntry: Restorer<EntryData> = async (userId, id, data) => {
     return missing;
   }
 
-  const category = categoryId
-    ? await prisma.category.count({ where: { id: categoryId, userId } })
-    : 0;
+  const [category, refundOf, refunded] = await Promise.all([
+    categoryId
+      ? prisma.category.count({ where: { id: categoryId, userId } })
+      : 0,
+    refundOfId ? getRefundTarget(userId, refundOfId, id) : null,
+    prisma.entry.aggregate({
+      where: { userId, refundOfId: id },
+      _sum: { amount: true },
+    }),
+  ]);
+  const linked = Number(refunded._sum.amount ?? 0);
+
+  if (linked && (data.type !== "EXPENSE" || linked > Number(data.amount))) {
+    return { ok: false, error: "Unlink its refunds first." };
+  }
+
   const values = {
     ...fields,
     date: fromDateKey(date),
     categoryId: category ? categoryId : null,
+    refundOfId:
+      refundOf && refundOf.left >= Number(data.amount) ? refundOf.id : null,
   };
+  const isDeleted = !(await prisma.entry.count({ where: { id, userId } }));
 
   await prisma.entry.upsert({
     where: { id, userId },
@@ -190,6 +218,19 @@ const restoreEntry: Restorer<EntryData> = async (userId, id, data) => {
     },
   });
   await setEntryAttachments(userId, id, attachments);
+
+  if (isDeleted && refundIds.length) {
+    await prisma.entry.updateMany({
+      where: {
+        userId,
+        id: { in: refundIds },
+        type: "INCOME",
+        refundOfId: null,
+      },
+      data: { refundOfId: id },
+    });
+  }
+
   return DONE;
 };
 

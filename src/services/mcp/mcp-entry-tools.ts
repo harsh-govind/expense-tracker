@@ -35,7 +35,12 @@ import {
   saveEntry,
   summarizeEntries,
 } from "@/services/entry/entry.service";
-import type { EntryDraft, EntryFormOptions } from "@/types/entry/entry.types";
+import { getRefundTarget } from "@/services/entry/refund.service";
+import type {
+  EntryDraft,
+  EntryFormOptions,
+  RefundLink,
+} from "@/types/entry/entry.types";
 
 const typeSchema = z.enum(ENTRY_TYPES.map(({ value }) => value));
 
@@ -99,6 +104,19 @@ const fields = {
 
 export const entrySchema = z.strictObject(fields);
 
+const refundSchema = entrySchema.extend({
+  refund_of: idSchema
+    .nullable()
+    .optional()
+    .describe(
+      "Only for income: the id of the expense this money refunds, in full or in part. It then comes off that expense's spending instead of counting as income.",
+    ),
+});
+
+function describeLink({ id, title, date, amount }: RefundLink) {
+  return { id, title, date, amount: toRupees(amount) };
+}
+
 export function describeEntry(entry: EntryDraft, options: EntryFormOptions) {
   const nameOf = (items: { id: string; name: string }[], id: string | null) =>
     items.find((item) => item.id === id)?.name ?? null;
@@ -115,6 +133,15 @@ export function describeEntry(entry: EntryDraft, options: EntryFormOptions) {
     category: nameOf(options.categories, entry.categoryId),
     tags: entry.tags,
     just_a_record: entry.isRecord,
+    ...(entry.refundOf ? { refund_of: describeLink(entry.refundOf) } : {}),
+    ...(entry.refunds.length
+      ? {
+          refunds: entry.refunds.map(describeLink),
+          refunded: toRupees(
+            entry.refunds.reduce((total, { amount }) => total + amount, 0),
+          ),
+        }
+      : {}),
     attachments: entry.attachments.map(({ id, name, kind }) => ({
       id,
       name,
@@ -191,11 +218,41 @@ export function buildEntryFields(
 async function writeEntry(
   userId: string,
   entry: EntryDraft | null,
-  input: z.infer<typeof entrySchema>,
+  { refund_of: refundOfId, ...input }: z.infer<typeof refundSchema>,
 ) {
-  const options = await getEntryFormOptions(userId, entry);
+  const [options, target] = await Promise.all([
+    getEntryFormOptions(userId, entry),
+    refundOfId
+      ? getRefundTarget(userId, refundOfId, entry?.id)
+      : (entry?.refundOf ?? null),
+  ]);
+
+  if (refundOfId && !target) {
+    throw new McpToolError("No expense has that refund_of id.");
+  }
+
+  const fields = buildEntryFields(
+    entry,
+    refundOfId && !entry ? { type: "INCOME", ...input } : input,
+    options,
+  );
+  const hasAccount = options.accounts.some(
+    ({ id }) => id === target?.accountId,
+  );
   const { value } = unwrap(
-    parseEntryInput(buildEntryFields(entry, input, options)),
+    parseEntryInput({
+      ...fields,
+      accountId:
+        !entry && !input.account && hasAccount
+          ? target?.accountId
+          : fields.accountId,
+      refundOfId:
+        refundOfId === undefined
+          ? fields.type === "INCOME"
+            ? target?.id
+            : null
+          : refundOfId,
+    }),
   );
   const { id } = unwrap(await saveEntry(userId, entry?.id ?? null, value));
   const [saved, warnings] = await Promise.all([
@@ -224,7 +281,7 @@ export const ENTRY_TOOLS = [
     name: "list_entries",
     title: "List entries",
     description:
-      "Search expenses, income and transfers, newest first. Filters combine. my_share is the person's own part of a split.",
+      "Search expenses, income and transfers, newest first. Filters combine. my_share is the person's own part of a split, and refunded is how much of it came back. The spent total is after refunds, and linked refunds aren't in income.",
     kind: "read",
     input: z.strictObject({
       query: z
@@ -301,6 +358,8 @@ export const ENTRY_TOOLS = [
             date,
             amount,
             myShare,
+            refunded,
+            refundOfId,
             isRecord,
             detail,
             tags: names,
@@ -311,6 +370,8 @@ export const ENTRY_TOOLS = [
             date,
             amount: toRupees(amount),
             my_share: toRupees(myShare),
+            ...(refunded ? { refunded: toRupees(refunded) } : {}),
+            ...(refundOfId ? { refund_of: refundOfId } : {}),
             just_a_record: isRecord,
             detail,
             tags: names,
@@ -326,7 +387,8 @@ export const ENTRY_TOOLS = [
   defineTool({
     name: "get_entry",
     title: "Get an entry",
-    description: "Everything about one entry, including its note and split.",
+    description:
+      "Everything about one entry, including its note, split and linked refunds.",
     kind: "read",
     input: z.strictObject({ id: idSchema }),
     run: async (userId, { id }) => {
@@ -338,18 +400,18 @@ export const ENTRY_TOOLS = [
     name: "add_entry",
     title: "Add an entry",
     description:
-      "Add an expense, income or transfer. The type defaults to EXPENSE, the date to today and the account to the last one used. Returns warnings for budgets that are close or over.",
+      "Add an expense, income or transfer. The type defaults to EXPENSE, the date to today and the account to the last one used. For money back on an expense, set refund_of to that expense's id: it's added as income to the same account. Several partial refunds can share one expense. Returns warnings for budgets that are close or over.",
     kind: "add",
-    input: entrySchema.extend({ amount: amountSchema }),
+    input: refundSchema.extend({ amount: amountSchema }),
     run: (userId, input) => writeEntry(userId, null, input),
   }),
   defineTool({
     name: "update_entry",
     title: "Edit an entry",
     description:
-      "Change only the fields you send. Send null for category or split to remove it.",
+      "Change only the fields you send. Send null for category, split or refund_of to remove it.",
     kind: "change",
-    input: entrySchema.extend({ id: idSchema }),
+    input: refundSchema.extend({ id: idSchema }),
     run: async (userId, { id, ...input }) =>
       writeEntry(userId, await findEntry(userId, id), input),
   }),
@@ -370,7 +432,8 @@ export const ENTRY_TOOLS = [
   defineTool({
     name: "delete_entry",
     title: "Delete an entry",
-    description: "Delete an entry for good. Balances update to match.",
+    description:
+      "Delete an entry for good. Balances update to match. Refunds linked to a deleted expense stay and count as income.",
     kind: "remove",
     input: z.strictObject({ id: idSchema }),
     run: async (userId, { id }) => {

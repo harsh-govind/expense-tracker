@@ -37,3 +37,7 @@ export const NO_CATEGORY = "none";
 export const SEARCH_LENGTH = 80;
 
 export const ENTRY_MAX_RESULTS = 2000;
+
+export const REFUND_RESULTS = 30;
+
+export const REFUND_SEARCH_DELAY = 250;

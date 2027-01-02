@@ -3,18 +3,25 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { ACCOUNT_TYPES } from "@/constants/account/account.constants";
 import {
+  ENTRY_LIMITS,
   ENTRY_PAGE_SIZE,
-  NO_CATEGORY,
 } from "@/constants/entry/entry.constants";
 import { getBudgetEntryWhere } from "@/lib/budget/budget-where";
 import { prisma } from "@/lib/database/prisma";
 import { isDuplicateError } from "@/lib/database/prisma-errors";
 import { fromDateKey, toDateKey, todayKey } from "@/lib/date/date";
-import { parseSearch } from "@/lib/entry/entry-filters";
+import { getRefundShare } from "@/lib/entry/refund";
 import { parseIcon, parseTone } from "@/lib/icon/icon-input";
-import { formatMoney, parseMoney } from "@/lib/money/money";
+import { formatMoney } from "@/lib/money/money";
 import { getAccounts } from "@/services/account/account.service";
 import { getCategories, getTags } from "@/services/category/category.service";
+import { getEntryWhere } from "@/services/entry/entry-where";
+import {
+  findRefundProblem,
+  getRefundedExpenses,
+  getRefundTarget,
+  sumRefunds,
+} from "@/services/entry/refund.service";
 import { recordEvent, track } from "@/services/history/history-recorder";
 import { canStoreAttachments } from "@/services/attachment/attachment-storage";
 import { setEntryAttachments } from "@/services/attachment/attachment.service";
@@ -41,6 +48,8 @@ const ENTRY_INCLUDE = {
   category: { select: { name: true, icon: true, tone: true } },
   paidBy: { select: { name: true } },
   tags: { select: { name: true }, orderBy: { name: "asc" } },
+  refundOf: { select: { id: true, title: true } },
+  refunds: { where: { isRecord: false }, select: { amount: true } },
 } satisfies Prisma.EntryInclude;
 
 const ORDERS = {
@@ -59,7 +68,15 @@ function toEntryView(entry: EntryRow): EntryView {
   const detail =
     entry.type === "TRANSFER"
       ? `${source} → ${entry.toAccount?.name ?? ""}`
-      : [entry.category?.name, source].filter(Boolean).join(" · ");
+      : [
+          entry.refundOf ? `Refund for ${entry.refundOf.title}` : "",
+          entry.category?.name,
+          source,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+  const amount = Number(entry.amount);
+  const myShare = Number(entry.myShare);
 
   return {
     id: entry.id,
@@ -68,11 +85,18 @@ function toEntryView(entry: EntryRow): EntryView {
     icon:
       entry.type === "TRANSFER"
         ? "transfer"
-        : (parseIcon(entry.category?.icon) ?? "other"),
+        : (parseIcon(entry.category?.icon) ??
+          (entry.refundOf ? "refund" : "other")),
     tone: parseTone(entry.category?.tone),
     isRecord: entry.isRecord,
-    amount: Number(entry.amount),
-    myShare: Number(entry.myShare),
+    amount,
+    myShare,
+    refunded: getRefundShare(
+      entry.refunds.reduce((total, refund) => total + Number(refund.amount), 0),
+      amount,
+      myShare,
+    ),
+    refundOfId: entry.refundOfId,
     date: toDateKey(entry.date),
     detail,
     tags: entry.tags.map(({ name }) => name),
@@ -97,90 +121,6 @@ async function findEntries(
   };
 }
 
-function matchesWord(word: string): Prisma.EntryWhereInput {
-  const contains = { contains: word, mode: "insensitive" } as const;
-  const amount = parseMoney(word.replace(/^₹/, ""));
-
-  return {
-    OR: [
-      { title: contains },
-      { description: contains },
-      { category: { name: contains } },
-      { account: { name: contains } },
-      { toAccount: { name: contains } },
-      { paidBy: { name: contains } },
-      { shares: { some: { person: { name: contains } } } },
-      {
-        tags: {
-          some: { name: { ...contains, contains: word.replace(/^#/, "") } },
-        },
-      },
-      {
-        attachments: { some: { OR: [{ name: contains }, { kind: contains }] } },
-      },
-      ...(amount === null ? [] : [{ amount }, { myShare: amount }]),
-    ],
-  };
-}
-
-function getEntryWhere(
-  userId: string,
-  filters: EntryFilters,
-): Prisma.EntryWhereInput {
-  const { accountIds, categoryIds, tagIds, personIds } = filters;
-  const { include, exclude } = parseSearch(filters.query);
-  const and: Prisma.EntryWhereInput[] = include.map(matchesWord);
-
-  if (accountIds.length) {
-    and.push({
-      OR: [
-        { accountId: { in: accountIds } },
-        { toAccountId: { in: accountIds } },
-      ],
-    });
-  }
-
-  if (categoryIds.length) {
-    and.push({
-      OR: [
-        { categoryId: { in: categoryIds } },
-        ...(categoryIds.includes(NO_CATEGORY)
-          ? [{ categoryId: null, type: { not: "TRANSFER" as const } }]
-          : []),
-      ],
-    });
-  }
-
-  if (personIds.length) {
-    and.push({
-      OR: [
-        { paidById: { in: personIds } },
-        { shares: { some: { personId: { in: personIds } } } },
-      ],
-    });
-  }
-
-  if (filters.hasAttachment !== null) {
-    and.push({
-      attachments: filters.hasAttachment ? { some: {} } : { none: {} },
-    });
-  }
-
-  return {
-    userId,
-    type: filters.type ?? undefined,
-    isRecord: filters.isRecord ?? undefined,
-    tags: tagIds.length ? { some: { id: { in: tagIds } } } : undefined,
-    date: {
-      gte: filters.from ? fromDateKey(filters.from) : undefined,
-      lte: filters.to ? fromDateKey(filters.to) : undefined,
-    },
-    amount: { gte: filters.min ?? undefined, lte: filters.max ?? undefined },
-    AND: and,
-    NOT: exclude.map(matchesWord),
-  };
-}
-
 export function listEntries(userId: string, filters: EntryFilters) {
   return findEntries(
     getEntryWhere(userId, filters),
@@ -193,23 +133,22 @@ export async function summarizeEntries(
   userId: string,
   filters: EntryFilters,
 ): Promise<EntrySummary> {
-  const groups = await prisma.entry.groupBy({
-    by: ["type", "isRecord"],
-    where: getEntryWhere(userId, filters),
-    _count: true,
-    _sum: { myShare: true },
-  });
-  const sum = (type: EntryTypeName) =>
-    Number(
-      groups.find((group) => group.type === type && !group.isRecord)?._sum
-        .myShare ?? 0,
-    );
-
-  return {
-    count: groups.reduce((total, { _count }) => total + _count, 0),
-    spent: sum("EXPENSE"),
-    income: sum("INCOME"),
+  const where = getEntryWhere(userId, filters);
+  const sum = async (type: EntryTypeName) => {
+    const { _sum } = await prisma.entry.aggregate({
+      where: { AND: [where, { type, isRecord: false, refundOfId: null }] },
+      _sum: { myShare: true },
+    });
+    return Number(_sum.myShare ?? 0);
   };
+  const [count, spent, income, refunded] = await Promise.all([
+    prisma.entry.count({ where }),
+    sum("EXPENSE"),
+    sum("INCOME"),
+    getRefundedExpenses(where),
+  ]);
+
+  return { count, spent: spent - sumRefunds(refunded), income };
 }
 
 export async function listBudgetEntries(
@@ -235,6 +174,10 @@ export async function getEntryDraft(
       attachments: {
         select: { id: true, name: true, type: true, kind: true },
         orderBy: { id: "asc" },
+      },
+      refunds: {
+        select: { id: true, title: true, date: true, amount: true },
+        orderBy: [{ date: "asc" }, { createdAt: "asc" }],
       },
     },
   });
@@ -262,6 +205,14 @@ export async function getEntryDraft(
     })),
     tags: entry.tags.map(({ name }) => name),
     attachments: entry.attachments,
+    refundOf: entry.refundOfId
+      ? await getRefundTarget(userId, entry.refundOfId, id)
+      : null,
+    refunds: entry.refunds.map((refund) => ({
+      ...refund,
+      date: toDateKey(refund.date),
+      amount: Number(refund.amount),
+    })),
   };
 }
 
@@ -346,10 +297,12 @@ async function writeEntry(
   input: EntryInput,
   origin?: EntryOrigin,
 ): Promise<SaveResult> {
-  const { isMissing, category, toAccount } = await findMissingReference(
-    userId,
-    input,
-  );
+  const [{ isMissing, category, toAccount }, refundOf] = await Promise.all([
+    findMissingReference(userId, input),
+    input.refundOfId && !input.title
+      ? getRefundTarget(userId, input.refundOfId)
+      : null,
+  ]);
 
   if (isMissing) {
     return {
@@ -358,13 +311,21 @@ async function writeEntry(
     };
   }
 
+  const problem = await findRefundProblem(userId, id, input);
+
+  if (problem) {
+    return { ok: false, error: problem };
+  }
+
   const { shares, tags, date, title, attachments, ...fields } = input;
   const fallbackTitle =
     input.type === "TRANSFER"
       ? toAccount?.type === "CREDIT_CARD"
         ? `${ACCOUNT_TYPES.CREDIT_CARD.label} payment`
         : "Transfer"
-      : (category?.name ?? (input.type === "INCOME" ? "Income" : "Expense"));
+      : refundOf
+        ? `Refund: ${refundOf.title}`.slice(0, ENTRY_LIMITS.title)
+        : (category?.name ?? (input.type === "INCOME" ? "Income" : "Expense"));
   const myShare = shares.length
     ? (shares.find(({ personId }) => personId === null)?.amount ?? 0)
     : input.amount;

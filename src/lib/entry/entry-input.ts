@@ -88,7 +88,12 @@ export function parseEntryInput(input: unknown): ParseResult<EntryInput> {
     shares: [],
     tags: parseTags(fields.tags),
     attachments: parseAttachments(fields.attachments),
+    refundOfId: parseId(fields.refundOfId),
   };
+
+  if (value.refundOfId && type !== "INCOME") {
+    return { ok: false, error: "Only income can be a refund." };
+  }
 
   if (!paidById && !value.accountId) {
     return { ok: false, error: "Pick an account." };

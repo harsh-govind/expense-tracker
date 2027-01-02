@@ -180,6 +180,7 @@ async function resolveTitle(userId: string, input: RecurringInput) {
     ...template,
     date: startsOn,
     attachments: null,
+    refundOfId: null,
     shares: template.participants.map(({ personId, value }) => ({
       personId,
       amount: value,

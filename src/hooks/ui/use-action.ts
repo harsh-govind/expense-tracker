@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { createElement, useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { MoneyText } from "@/components/money/money";
 import type { ActionResult } from "@/types/action/action.types";
 
 export function useAction() {
@@ -20,7 +21,7 @@ export function useAction() {
         const result = await action();
 
         if (!result.ok) {
-          toast.error(result.error);
+          toast.error(createElement(MoneyText, { text: result.error }));
           return;
         }
 

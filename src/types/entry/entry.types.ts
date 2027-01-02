@@ -32,6 +32,27 @@ export interface EntryInput {
   shares: SplitShare[];
   tags: string[];
   attachments: AttachmentLink[] | null;
+  refundOfId: string | null;
+}
+
+export interface RefundLink {
+  id: string;
+  title: string;
+  date: string;
+  amount: number;
+}
+
+export interface RefundTarget extends RefundLink {
+  accountId: string | null;
+  left: number;
+}
+
+export interface RefundedExpense {
+  date: string;
+  categoryId: string | null;
+  accountId: string | null;
+  tagIds: string[];
+  refunded: number;
 }
 
 export type EntryOrigin =
@@ -42,6 +63,7 @@ export interface EntryPrefill {
   type: EntryTypeName;
   amount: number | null;
   toAccountId: string | null;
+  refundOf?: RefundTarget | null;
 }
 
 export type SaveEntryResult =
@@ -57,6 +79,8 @@ export interface EntryView {
   isRecord: boolean;
   amount: number;
   myShare: number;
+  refunded: number;
+  refundOfId: string | null;
   date: string;
   detail: string;
   tags: string[];
@@ -78,6 +102,8 @@ export interface EntryDraft {
   participants: SplitParticipant[];
   tags: string[];
   attachments: AttachmentView[];
+  refundOf: RefundTarget | null;
+  refunds: RefundLink[];
 }
 
 export type EntrySort = "newest" | "oldest" | "largest" | "smallest";
@@ -136,6 +162,16 @@ export interface EntryFormProps {
   isRecurring?: boolean;
   userId?: string;
   onKept?: () => void;
+}
+
+export interface RefundPickerProps {
+  value: RefundTarget | null;
+  refundId: string | null;
+  onChange: (value: RefundTarget | null) => void;
+}
+
+export interface RefundListProps {
+  entry: EntryDraft;
 }
 
 export interface SplitEditorProps {

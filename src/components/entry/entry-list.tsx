@@ -21,7 +21,7 @@ function groupByDay(entries: EntryView[]) {
     items,
     spent: items
       .filter(({ type, isRecord }) => type === "EXPENSE" && !isRecord)
-      .reduce((total, { myShare }) => total + myShare, 0),
+      .reduce((total, { myShare, refunded }) => total + myShare - refunded, 0),
   }));
 }
 
@@ -60,6 +60,17 @@ function EntryRow({ entry, day }: EntryRowProps) {
               of <Money amount={entry.amount} />
             </span>
           )}
+          {entry.refunded ? (
+            <span className="text-[13px] text-positive tabular-nums">
+              {entry.refunded === entry.myShare ? (
+                "Refunded"
+              ) : (
+                <>
+                  <Money amount={entry.refunded} /> refunded
+                </>
+              )}
+            </span>
+          ) : null}
         </span>
       </Link>
     </li>

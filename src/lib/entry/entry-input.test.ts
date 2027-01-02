@@ -60,6 +60,14 @@ test("broken entries are refused", () => {
   }
 });
 
+test("only income can be a refund", () => {
+  const refund = { ...expense, refundOfId: "headphones" };
+  const result = parseEntryInput({ ...refund, type: "INCOME" });
+  assert.ok(result.ok);
+  assert.equal(result.value.refundOfId, "headphones");
+  assert.equal(parseEntryInput(refund).ok, false);
+});
+
 test("tags are cleaned and deduplicated", () => {
   const result = parseEntryInput({ ...expense, tags: ["#Goa", "goa ", "", 4] });
   assert.ok(result.ok);

@@ -17,6 +17,7 @@ const ENTRY_COLUMNS = [
   "Tags",
   "Paid by",
   "Split",
+  "Refund for",
   "Note",
 ];
 
@@ -28,6 +29,7 @@ function loadEntries(userId: string) {
       toAccount: { select: { name: true } },
       category: { select: { name: true } },
       paidBy: { select: { name: true } },
+      refundOf: { select: { title: true } },
       tags: { select: { name: true } },
       shares: { include: { person: { select: { name: true } } } },
       attachments: { select: { name: true, kind: true } },
@@ -59,6 +61,7 @@ export async function exportEntriesCsv(userId: string) {
             `${person?.name ?? "You"}: ${Number(amount) / 100}`,
         )
         .join(", "),
+      entry.refundOf?.title ?? "",
       entry.description,
     ]),
   ]);

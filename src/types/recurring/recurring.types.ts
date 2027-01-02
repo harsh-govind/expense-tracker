@@ -8,7 +8,10 @@ import type { ToneName } from "@/types/icon/tone.types";
 
 export type RecurringPeriodName = Exclude<BudgetPeriodName, "ONCE">;
 
-export type RecurringTemplate = Omit<EntryDraft, "id" | "date" | "attachments">;
+export type RecurringTemplate = Omit<
+  EntryDraft,
+  "id" | "date" | "attachments" | "refundOf" | "refunds"
+>;
 
 export interface RecurringSchedule extends BudgetSchedule {
   period: RecurringPeriodName;

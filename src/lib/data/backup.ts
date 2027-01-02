@@ -73,6 +73,7 @@ export const backupSchema = z.object({
         splitMode: splitMode.nullable(),
         recurringId: id.nullish(),
         recurringOn: date.nullish(),
+        refundOfId: id.nullish(),
         createdAt: date,
         tags: names,
         shares: z

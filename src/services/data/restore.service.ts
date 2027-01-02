@@ -261,7 +261,7 @@ export async function restoreBackup(
       for (const batch of toBatches(newEntries)) {
         await db.entry.createMany({
           data: batch.map((item) => ({
-            ...omit(item, "tags", "shares"),
+            ...omit(item, "tags", "shares", "refundOfId"),
             id: entries.own(item.id),
             userId,
             accountId: accounts.get(item.accountId),
@@ -283,6 +283,23 @@ export async function restoreBackup(
             })),
           ),
         });
+      }
+
+      for (const item of newEntries) {
+        const refundOfId = entries.get(item.refundOfId);
+
+        if (refundOfId && item.type === "INCOME") {
+          const expense = await db.entry.count({
+            where: { id: refundOfId, userId, type: "EXPENSE" },
+          });
+
+          if (expense) {
+            await db.entry.update({
+              where: { id: entries.own(item.id), userId },
+              data: { refundOfId },
+            });
+          }
+        }
       }
 
       const byTag = new Map<string, { id: string }[]>();

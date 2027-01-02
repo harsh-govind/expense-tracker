@@ -17,6 +17,7 @@ import { parseIcon, parseTone } from "@/lib/icon/icon-input";
 import { formatMoney } from "@/lib/money/money";
 import { getAccounts } from "@/services/account/account.service";
 import { getCategories, getTags } from "@/services/category/category.service";
+import { getRefundedExpenses } from "@/services/entry/refund.service";
 import { track } from "@/services/history/history-recorder";
 import { defer, notify } from "@/services/notification/notification.service";
 import type { ActionResult, SaveResult } from "@/types/action/action.types";
@@ -82,22 +83,29 @@ async function loadBudget(
     accountIds: row.accounts.map(({ id }) => id),
     tags: row.tags.map(({ name }) => name),
   };
-  const days = await prisma.entry.groupBy({
-    by: ["date"],
-    where: getBudgetEntryWhere(userId, filters, {
-      start: getBudgetRange(rules, firstIndex).start,
-      end: getBudgetRange(rules, lastIndex).end,
-    }),
-    _sum: { myShare: true },
+  const where = getBudgetEntryWhere(userId, filters, {
+    start: getBudgetRange(rules, firstIndex).start,
+    end: getBudgetRange(rules, lastIndex).end,
   });
+  const [days, refundedExpenses] = await Promise.all([
+    prisma.entry.groupBy({
+      by: ["date"],
+      where,
+      _sum: { myShare: true },
+    }),
+    getRefundedExpenses(where),
+  ]);
+  const spentByDay = new Map(
+    days.map(({ date, _sum }) => [toDateKey(date), Number(_sum.myShare ?? 0)]),
+  );
+
+  for (const { date, refunded } of refundedExpenses) {
+    spentByDay.set(date, (spentByDay.get(date) ?? 0) - refunded);
+  }
+
   const history = getBudgetPeriods(
     rules,
-    new Map(
-      days.map(({ date, _sum }) => [
-        toDateKey(date),
-        Number(_sum.myShare ?? 0),
-      ]),
-    ),
+    spentByDay,
     firstIndex,
     lastIndex,
   ).slice(-periodCount);

@@ -10,6 +10,8 @@ import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 
 import { CategoryForm } from "@/components/category/category-form";
+import { RefundList } from "@/components/entry/refund-list";
+import { RefundPicker } from "@/components/entry/refund-picker";
 import { SplitEditor } from "@/components/entry/split-editor";
 import { TagInput } from "@/components/entry/tag-input";
 import { HistoryLink } from "@/components/history/history-link";
@@ -76,7 +78,9 @@ export function EntryForm({
   const [categoryId, setCategoryId] = useState(entry?.categoryId ?? null);
   const [isAddingCategory, setIsAddingCategory] = useState(false);
   const [accountId, setAccountId] = useState(
-    entry?.accountId ?? options.defaultAccountId,
+    entry?.accountId ??
+      accounts.find(({ id }) => id === prefill?.refundOf?.accountId)?.id ??
+      options.defaultAccountId,
   );
   const [toAccountId, setToAccountId] = useState(
     entry?.toAccountId ??
@@ -111,6 +115,9 @@ export function EntryForm({
   const [isRecord, setIsRecord] = useState(entry?.isRecord ?? false);
   const [attachments, setAttachments] = useState(entry?.attachments ?? []);
   const [tags, setTags] = useState(entry?.tags ?? []);
+  const [refundOf, setRefundOf] = useState(
+    entry?.refundOf ?? prefill?.refundOf ?? null,
+  );
   const [description, setDescription] = useState(entry?.description ?? "");
 
   const amount = parseMoney(amountText) ?? 0;
@@ -179,6 +186,7 @@ export function EntryForm({
               }))
             : [],
           tags,
+          refundOfId: type === "INCOME" ? (refundOf?.id ?? null) : null,
           attachments: attachments.map(({ id, kind }) => ({ id, kind })),
         };
 
@@ -382,6 +390,20 @@ export function EntryForm({
           </div>
         )}
 
+        {type === "INCOME" && !repeat.period && !onKept ? (
+          <RefundPicker
+            value={refundOf}
+            refundId={entry?.id ?? null}
+            onChange={(target) => {
+              setRefundOf(target);
+
+              if (target && !amountText) {
+                setAmountText(toMoneyInput(target.left));
+              }
+            }}
+          />
+        ) : null}
+
         <div className="grid gap-4 sm:grid-cols-2">
           {paidByOther ? null : (
             <Field
@@ -483,6 +505,10 @@ export function EntryForm({
           </Card>
         ) : null}
 
+        {entry && !recurring && isExpense && entry.type === "EXPENSE" ? (
+          <RefundList entry={entry} />
+        ) : null}
+
         <Collapsible.Root
           className="rounded-2xl border bg-surface"
           defaultOpen={Boolean(
@@ -542,7 +568,9 @@ export function EntryForm({
                     });
                     leave();
                   },
-                  "Delete this entry?",
+                  entry.refunds.length
+                    ? "Delete this entry? Its refunds stay and count as income."
+                    : "Delete this entry?",
                 )
               }
             >

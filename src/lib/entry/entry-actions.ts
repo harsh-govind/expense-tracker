@@ -12,7 +12,8 @@ import {
   saveEntryOnce,
 } from "@/services/entry/entry.service";
 import type { ActionResult } from "@/types/action/action.types";
-import type { SaveEntryResult } from "@/types/entry/entry.types";
+import { findRefundTargets } from "@/services/entry/refund.service";
+import type { RefundTarget, SaveEntryResult } from "@/types/entry/entry.types";
 
 export async function saveEntryAction(
   id: string | null,
@@ -47,6 +48,14 @@ export async function saveEntryAction(
           })
         : [],
   };
+}
+
+export async function findRefundTargetsAction(
+  query: string,
+  refundId: string | null,
+): Promise<RefundTarget[]> {
+  const user = await requireUser();
+  return findRefundTargets(user.id, query, parseId(refundId));
 }
 
 export async function removeEntryAction(id: string): Promise<ActionResult> {
