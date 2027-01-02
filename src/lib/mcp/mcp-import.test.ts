@@ -5,14 +5,15 @@ import { mapRows, readImportCsv } from "@/lib/mcp/mcp-import";
 
 test("reads every column, in any order", () => {
   assert.deepEqual(
-    readImportCsv(`Date,Type,Title,Amount,Account,To account,Category,Tags,Note
-2026-12-01,expense,Lunch,"1,250.50",HDFC,,Food,"dime, emi","RRN 123, ""paid""
+    readImportCsv(`Date,Time,Type,Title,Amount,Account,To account,Category,Tags,Note
+2026-12-01,18:45,expense,Lunch,"1,250.50",HDFC,,Food,"dime, emi","RRN 123, ""paid""
 second line"
-2026-12-02,TRANSFER,Card bill,₹500,HDFC,ICICI Coral,,dime;card,
-2026-12-03,,Chai,20`),
+2026-12-02,,TRANSFER,Card bill,₹500,HDFC,ICICI Coral,,dime;card,
+2026-12-03,,,Chai,20`),
     [
       {
         date: "2026-12-01",
+        time: "18:45",
         type: "EXPENSE",
         title: "Lunch",
         amount: 1250.5,
@@ -48,6 +49,13 @@ test("says which rows are wrong", () => {
         "date,amount,title\n2026-12-01,5,ok\n2026-02-31,5,bad date\n2026-12-01,-5,minus\n2026-12-01,0,zero\n2026-12-01,5,a,b",
       ),
     /Row 2: date: .*\nRows 3, 4: amount: .*\nRow 5: More cells/,
+  );
+});
+
+test("a time must be 24-hour", () => {
+  assert.throws(
+    () => readImportCsv("date,time,amount,title\n2026-12-01,6:45 pm,5,a"),
+    /Row 1: time: Use 24-hour/,
   );
 });
 

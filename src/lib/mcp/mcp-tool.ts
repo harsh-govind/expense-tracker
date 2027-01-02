@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { TIME_PATTERN } from "@/lib/date/date";
 import { MAX_AMOUNT } from "@/lib/money/money";
 import type {
   McpContent,
@@ -75,6 +76,11 @@ export const amountSchema = z
 export const balanceSchema = z.number().min(-MAX_RUPEES).max(MAX_RUPEES);
 
 export const dateSchema = z.iso.date().describe("YYYY-MM-DD");
+
+export const timeSchema = z
+  .string()
+  .regex(TIME_PATTERN, "Use 24-hour HH:MM, like 09:05")
+  .describe("24-hour HH:MM, India time");
 
 export const referenceSchema = z.string().min(1).max(80);
 

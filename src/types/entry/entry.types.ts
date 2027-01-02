@@ -24,6 +24,7 @@ export interface EntryInput {
   isRecord: boolean;
   amount: number;
   date: string;
+  time: string | null;
   accountId: string | null;
   toAccountId: string | null;
   categoryId: string | null;
@@ -92,6 +93,7 @@ export interface EntryView {
   refunded: number;
   refundOfId: string | null;
   date: string;
+  time: string | null;
   detail: string;
   tags: string[];
 }
@@ -104,6 +106,7 @@ export interface EntryDraft {
   isRecord: boolean;
   amount: number;
   date: string;
+  time: string | null;
   accountId: string | null;
   toAccountId: string | null;
   categoryId: string | null;

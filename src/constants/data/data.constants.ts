@@ -10,6 +10,7 @@ export const IMPORT_MAX_PROBLEMS = 20;
 
 export const IMPORT_CSV_COLUMNS = [
   "date",
+  "time",
   "amount",
   "title",
   "type",

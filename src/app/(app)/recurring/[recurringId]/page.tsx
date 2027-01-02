@@ -27,6 +27,7 @@ export default async function EditRecurringPage({
     ...recurring.template,
     id: recurring.id,
     date: recurring.startsOn,
+    time: null,
     attachments: [],
     refundOf: null,
     refunds: [],

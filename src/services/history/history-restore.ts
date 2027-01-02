@@ -27,6 +27,7 @@ interface EntryData
     | "amount"
     | "myShare"
     | "isRecord"
+    | "time"
     | "splitMode"
   > {
   date: string;

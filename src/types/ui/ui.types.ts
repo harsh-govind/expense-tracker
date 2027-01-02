@@ -97,6 +97,12 @@ export interface DatePickerProps {
   onChange: (value: string) => void;
 }
 
+export interface TimePickerProps {
+  label: string;
+  value: string | null;
+  onChange: (value: string | null) => void;
+}
+
 export interface CopyFieldProps {
   label: string;
   value: string;

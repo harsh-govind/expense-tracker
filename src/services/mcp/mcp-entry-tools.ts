@@ -21,6 +21,7 @@ import {
   McpToolError,
   pick,
   referenceSchema,
+  timeSchema,
   toPaise,
   toRupees,
   unwrap,
@@ -81,6 +82,12 @@ const fields = {
   title: z.string().max(ENTRY_LIMITS.title).optional(),
   note: z.string().max(ENTRY_LIMITS.description).optional(),
   date: dateSchema.optional(),
+  time: timeSchema
+    .nullable()
+    .optional()
+    .describe(
+      "24-hour HH:MM, India time. Only send it when you know it. null clears it",
+    ),
   account: referenceSchema
     .optional()
     .describe("Paid from, received in, or transferred from"),
@@ -128,6 +135,7 @@ export function describeEntry(entry: EntryDraft, options: EntryFormOptions) {
     note: entry.description,
     amount: toRupees(entry.amount),
     date: entry.date,
+    time: entry.time,
     account: nameOf(options.accounts, entry.accountId),
     to_account: nameOf(options.accounts, entry.toAccountId),
     category: nameOf(options.categories, entry.categoryId),
@@ -181,6 +189,7 @@ export function buildEntryFields(
     title: input.title ?? entry?.title,
     description: input.note ?? entry?.description,
     date: input.date ?? entry?.date ?? options.today,
+    time: input.time === undefined ? entry?.time : input.time,
     accountId: input.account
       ? pick(accounts, input.account, "account").id
       : (entry?.accountId ?? options.defaultAccountId),
@@ -356,6 +365,7 @@ export const ENTRY_TOOLS = [
             type,
             title,
             date,
+            time,
             amount,
             myShare,
             refunded,
@@ -368,6 +378,7 @@ export const ENTRY_TOOLS = [
             type,
             title,
             date,
+            time,
             amount: toRupees(amount),
             my_share: toRupees(myShare),
             ...(refunded ? { refunded: toRupees(refunded) } : {}),
@@ -400,7 +411,7 @@ export const ENTRY_TOOLS = [
     name: "add_entry",
     title: "Add an entry",
     description:
-      "Add an expense, income or transfer. The type defaults to EXPENSE, the date to today and the account to the last one used. For money back on an expense, set refund_of to that expense's id: it's added as income to the same account. Several partial refunds can share one expense. Returns warnings for budgets that are close or over.",
+      "Add an expense, income or transfer. The type defaults to EXPENSE, the date to today, the time to blank and the account to the last one used. For money back on an expense, set refund_of to that expense's id: it's added as income to the same account. Several partial refunds can share one expense. Returns warnings for budgets that are close or over.",
     kind: "add",
     input: refundSchema.extend({ amount: amountSchema }),
     run: (userId, input) => writeEntry(userId, null, input),
@@ -409,7 +420,7 @@ export const ENTRY_TOOLS = [
     name: "update_entry",
     title: "Edit an entry",
     description:
-      "Change only the fields you send. Send null for category, split or refund_of to remove it.",
+      "Change only the fields you send. Send null for time, category, split or refund_of to remove it.",
     kind: "change",
     input: refundSchema.extend({ id: idSchema }),
     run: async (userId, { id, ...input }) =>

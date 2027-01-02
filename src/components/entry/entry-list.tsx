@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { IconTile } from "@/components/icon/icon-tile";
 import { Money } from "@/components/money/money";
-import { formatDay } from "@/lib/date/date";
+import { formatClock, formatDay } from "@/lib/date/date";
 import type {
   EntryListProps,
   EntryRowProps,
@@ -40,6 +40,7 @@ function EntryRow({ entry, day }: EntryRowProps) {
           <span className="truncate text-[13px] text-subtle">
             {[
               day,
+              entry.time ? formatClock(entry.time) : "",
               entry.isRecord ? "Just a record" : "",
               entry.detail,
               ...entry.tags.map((tag) => `#${tag}`),

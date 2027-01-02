@@ -163,6 +163,7 @@ export const DATA_TOOLS = [
         return {
           type,
           date: entry.date,
+          time: entry.time ?? null,
           title: entry.title,
           amount: toPaise(entry.amount),
           accountId: account.id,

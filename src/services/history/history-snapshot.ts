@@ -4,7 +4,7 @@ import { ACCOUNT_TYPES } from "@/constants/account/account.constants";
 import { BUDGET_PERIODS } from "@/constants/budget/budget.constants";
 import { ENTRY_TYPES } from "@/constants/entry/entry.constants";
 import { prisma } from "@/lib/database/prisma";
-import { formatDate, toDateKey } from "@/lib/date/date";
+import { formatClock, formatDate, toDateKey } from "@/lib/date/date";
 import { formatMoney, toMoneyInput } from "@/lib/money/money";
 import type { RecurringTemplate } from "@/types/recurring/recurring.types";
 import type {
@@ -69,6 +69,7 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
             ],
             ["Amount", showMoney(entry.amount)],
             ["Date", showDate(entry.date)],
+            ["Time", entry.time ? formatClock(entry.time) : null],
             ["Just a record", entry.isRecord ? "Yes" : null],
             ["Category", entry.category?.name ?? null],
             [
@@ -110,6 +111,7 @@ const SNAPSHOTS: Record<TrackedArea, Snapshot> = {
             myShare: Number(entry.myShare),
             isRecord: entry.isRecord,
             date: toDateKey(entry.date),
+            time: entry.time,
             accountId: entry.accountId,
             toAccountId: entry.toAccountId,
             categoryId: entry.categoryId,

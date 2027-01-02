@@ -3,9 +3,11 @@ import "server-only";
 import { prisma } from "@/lib/database/prisma";
 import { toCsv } from "@/lib/data/csv";
 import { toDateKey } from "@/lib/date/date";
+import { OLDEST_FIRST } from "@/lib/entry/entry-order";
 
 const ENTRY_COLUMNS = [
   "Date",
+  "Time",
   "Type",
   "Title",
   "Amount",
@@ -34,7 +36,7 @@ function loadEntries(userId: string) {
       shares: { include: { person: { select: { name: true } } } },
       attachments: { select: { name: true, kind: true } },
     },
-    orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+    orderBy: OLDEST_FIRST,
   });
 }
 
@@ -45,6 +47,7 @@ export async function exportEntriesCsv(userId: string) {
     ENTRY_COLUMNS,
     ...entries.map((entry) => [
       toDateKey(entry.date),
+      entry.time ?? "",
       entry.type.toLowerCase(),
       entry.title,
       Number(entry.amount) / 100,

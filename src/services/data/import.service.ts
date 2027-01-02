@@ -218,6 +218,7 @@ export async function importEntries(
               myShare: entry.amount,
               isRecord,
               date: fromDateKey(entry.date),
+              time: entry.time,
               accountId: entry.accountId,
               toAccountId: entry.toAccountId,
               categoryId: entry.categoryId,

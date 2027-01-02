@@ -8,6 +8,7 @@ import {
 import { prisma } from "@/lib/database/prisma";
 import { toDateKey } from "@/lib/date/date";
 import { parseEntryFilters } from "@/lib/entry/entry-filters";
+import { NEWEST_FIRST } from "@/lib/entry/entry-order";
 import { getRefundShare, splitRefund } from "@/lib/entry/refund";
 import { parseText } from "@/lib/input/input";
 import { formatMoney } from "@/lib/money/money";
@@ -80,7 +81,7 @@ export async function findRefundTargets(
   const entries = await prisma.entry.findMany({
     where: getEntryWhere(userId, filters),
     select: getTargetSelect(refundId),
-    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    orderBy: NEWEST_FIRST,
     take: REFUND_RESULTS,
   });
   return entries.map(toTarget).filter(({ left }) => left > 0);

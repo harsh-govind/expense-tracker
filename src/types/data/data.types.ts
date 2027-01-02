@@ -24,6 +24,7 @@ export interface StatementRow {
 }
 
 export interface ImportRow extends Omit<StatementRow, "type"> {
+  time: string | null;
   type: EntryTypeName;
   accountId: string;
   toAccountId: string | null;

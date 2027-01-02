@@ -19,6 +19,7 @@ export function parseRecurringInput(
   const entry = parseEntryInput({
     ...fields,
     date: fields.startsOn,
+    time: null,
     refundOfId: null,
   });
 

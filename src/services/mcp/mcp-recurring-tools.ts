@@ -34,7 +34,7 @@ import {
 } from "@/services/recurring/recurring.service";
 import type { RecurringView } from "@/types/recurring/recurring.types";
 
-const recurringSchema = entrySchema.omit({ date: true }).extend({
+const recurringSchema = entrySchema.omit({ date: true, time: true }).extend({
   repeats: z.enum(RECURRING_PERIODS.map(({ value }) => value)).optional(),
   starts_on: dateSchema
     .optional()
@@ -52,6 +52,7 @@ async function describe(userId: string, item: RecurringView) {
     ...item.template,
     id: item.id,
     date: item.startsOn,
+    time: null,
     attachments: [],
     refundOf: null,
     refunds: [],
@@ -63,6 +64,7 @@ async function describe(userId: string, item: RecurringView) {
 
   return {
     ...fields,
+    time: undefined,
     repeats: item.period,
     starts_on: date,
     ends_on: item.endsOn,
@@ -94,6 +96,7 @@ async function writeRecurring(
         ...item.template,
         id: item.id,
         date: item.startsOn,
+        time: null,
         attachments: [],
         refundOf: null,
         refunds: [],

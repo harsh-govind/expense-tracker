@@ -31,6 +31,7 @@ function parseRows(accountId: string, value: unknown): ImportRow[] {
         return date && amount
           ? {
               date,
+              time: null,
               amount,
               title: parseText(fields.title, ENTRY_LIMITS.title),
               type: fields.type === "INCOME" ? "INCOME" : "EXPENSE",

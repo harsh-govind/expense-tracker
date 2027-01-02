@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { TIME_PATTERN } from "@/lib/date/date";
 import { MAX_AMOUNT } from "@/lib/money/money";
 
 const id = z.string().min(1).max(64);
@@ -66,6 +67,7 @@ export const backupSchema = z.object({
         myShare: positive,
         isRecord: z.boolean().default(false),
         date,
+        time: z.string().regex(TIME_PATTERN).nullish(),
         accountId: id.nullable(),
         toAccountId: id.nullable(),
         categoryId: id.nullable(),

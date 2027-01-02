@@ -8,7 +8,7 @@ import {
   ATTACHMENT_KIND_LENGTH,
   ATTACHMENT_MAX_COUNT,
 } from "@/constants/attachment/attachment.constants";
-import { parseDateKey } from "@/lib/date/date";
+import { parseDateKey, parseTime } from "@/lib/date/date";
 import { parseAmount, parseId, parseText, toFields } from "@/lib/input/input";
 import { splitAmount } from "@/lib/split/split";
 import type { ParseResult } from "@/types/action/action.types";
@@ -63,6 +63,7 @@ export function parseEntryInput(input: unknown): ParseResult<EntryInput> {
   const type = ENTRY_TYPES.find(({ value }) => value === fields.type)?.value;
   const amount = parseAmount(fields.amount);
   const date = parseDateKey(fields.date);
+  const time = parseTime(fields.time);
 
   if (!type || !amount) {
     return { ok: false, error: "Enter an amount." };
@@ -72,11 +73,16 @@ export function parseEntryInput(input: unknown): ParseResult<EntryInput> {
     return { ok: false, error: "Pick a date." };
   }
 
+  if (fields.time && !time) {
+    return { ok: false, error: "Pick a time, or clear it." };
+  }
+
   const paidById = type === "EXPENSE" ? parseId(fields.paidById) : null;
   const value: EntryInput = {
     type,
     amount,
     date,
+    time,
     paidById,
     isRecord: fields.isRecord === true,
     title: parseText(fields.title, ENTRY_LIMITS.title),

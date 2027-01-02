@@ -224,6 +224,7 @@ model Entry {
   myShare     BigInt
   isRecord    Boolean       @default(false)
   date        DateTime      @db.Date
+  time        String?
   accountId   String?
   account     MoneyAccount? @relation("EntryAccount", fields: [accountId], references: [id], onDelete: Restrict)
   toAccountId String?

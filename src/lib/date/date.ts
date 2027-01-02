@@ -6,11 +6,19 @@ import {
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
+export const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 const keyFormat = new Intl.DateTimeFormat("en-CA", {
   timeZone: APP_TIMEZONE,
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
+});
+
+const clockFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: APP_TIMEZONE,
+  hour: "2-digit",
+  minute: "2-digit",
 });
 
 const momentFormat = new Intl.DateTimeFormat(APP_LOCALE, {
@@ -41,6 +49,18 @@ export function startOfLocalDay(key: string) {
 
 export function formatTime(time: string) {
   return timeFormat.format(new Date(time));
+}
+
+export function currentTime() {
+  return clockFormat.format(new Date());
+}
+
+export function parseTime(value: unknown) {
+  return typeof value === "string" && TIME_PATTERN.test(value) ? value : null;
+}
+
+export function formatClock(time: string) {
+  return formatTime(`2000-01-01T${time}:00${APP_UTC_OFFSET}`);
 }
 
 export function toDateKey(date: Date) {

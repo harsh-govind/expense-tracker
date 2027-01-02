@@ -33,6 +33,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
+import { TimePicker } from "@/components/ui/time-picker";
 import { ACCOUNT_TYPES } from "@/constants/account/account.constants";
 import { APP_CURRENCY_SYMBOL, APP_ROUTES } from "@/constants/app/app.constants";
 import {
@@ -40,6 +41,7 @@ import {
   ENTRY_TYPES,
   SPLIT_ME,
 } from "@/constants/entry/entry.constants";
+import { useCurrentTime } from "@/hooks/date/use-current-time";
 import { useAction } from "@/hooks/ui/use-action";
 import { addDays } from "@/lib/date/date";
 import { removeEntryAction, saveEntryAction } from "@/lib/entry/entry-actions";
@@ -65,6 +67,7 @@ export function EntryForm({
 }: EntryFormProps) {
   const router = useRouter();
   const { isPending, run, confirmation } = useAction();
+  const now = useCurrentTime();
   const { accounts, categories, people, tags: allTags, today } = options;
   const [type, setType] = useState<EntryTypeName>(
     entry?.type ?? prefill?.type ?? "EXPENSE",
@@ -89,6 +92,7 @@ export function EntryForm({
       null,
   );
   const [date, setDate] = useState(entry?.date ?? today);
+  const [pickedTime, setPickedTime] = useState(entry?.time);
   const [isSplit, setIsSplit] = useState(Boolean(entry?.splitMode));
   const [mode, setMode] = useState<SplitModeName>(entry?.splitMode ?? "EQUAL");
   const [paidById, setPaidById] = useState(entry?.paidById ?? null);
@@ -130,6 +134,8 @@ export function EntryForm({
   const category = visibleCategories.find(({ id }) => id === categoryId);
   const paidByOther = usesSplit && paidById !== null;
   const yesterday = addDays(today, -1);
+  const time =
+    pickedTime === undefined ? (date === today ? now : null) : pickedTime;
 
   function changeAmount(value: string) {
     setAmountText(value);
@@ -173,6 +179,7 @@ export function EntryForm({
           description,
           amount,
           date,
+          time,
           isRecord,
           accountId,
           toAccountId,
@@ -438,11 +445,26 @@ export function EntryForm({
             </Field>
           ) : null}
           <div className="grid gap-1.5">
-            <DatePicker
-              label={repeat.period ? "Starts on" : "Date"}
-              value={date}
-              onChange={setDate}
-            />
+            <div
+              className={
+                repeat.period
+                  ? "grid"
+                  : "grid grid-cols-[minmax(0,1fr)_minmax(0,10.5rem)] gap-2"
+              }
+            >
+              <DatePicker
+                label={repeat.period ? "Starts on" : "Date"}
+                value={date}
+                onChange={setDate}
+              />
+              {repeat.period ? null : (
+                <TimePicker
+                  label="Time"
+                  value={time}
+                  onChange={setPickedTime}
+                />
+              )}
+            </div>
             <div className="flex gap-2">
               <Chip isSelected={date === today} onClick={() => setDate(today)}>
                 Today

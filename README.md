@@ -17,7 +17,7 @@ Track spending, split it with people and see where it goes. Works on the web and
 - **Goals**: save towards an amount by a date and see how much to put aside each month.
 - **Attachments**: photos and PDFs on an entry, each with a type like receipt, warranty or your own.
 - **Notifications**: budget warnings, bills and card due dates, in the app and on your phone.
-- **Import and export**: read a bank or card statement from CSV or PDF, with a password if it has one, and skip what's already there. Download everything, and restore what's missing from a backup. Connected apps can add up to 2,000 rows at once from CSV text, each with its own account, note and tags.
+- **Import and export**: read a bank or card statement from CSV or PDF, with a password if it has one, and skip what's already there. Download everything, and restore what's missing from a backup. Connected apps can add up to 2,000 rows at once from CSV text, each with its own time, account, note and tags.
 - **Hide amounts**: the eye button on Home and Accounts hides your amounts across the app, except in forms, and the device remembers it.
 - **Analytics**: spending by day or month, category, account and tag, and income against spending. Split expenses count only your share.
 - **MCP**: connect Claude or any MCP app and manage everything by asking. You sign in, choose view only or changes, see a log of every call and disconnect at any time.
@@ -104,6 +104,7 @@ Connected apps and their log are in Settings, under Connections.
 
 - Money is stored as whole paise, so splits always add up to the total.
 - An entry stores the full `amount` and `myShare`. Account balances use the amount, analytics use the share.
+- An entry can have a `time` (24-hour, India time) next to its `date`. It only orders entries within a day, blank ones last, so budgets and analytics ignore it.
 - A refund is income with `refundOfId`. It adds to the account balance, and takes your part of it off the expense on the expense's own date, category, account and tags. Refunds can't add up to more than the expense.
 - A person's balance is what they owe from expenses you paid, minus your share of expenses they paid, adjusted by settlements. A refund on a split expense takes each person's part off too.
 - The currency and timezone are in `src/constants/app/app.constants.ts`.

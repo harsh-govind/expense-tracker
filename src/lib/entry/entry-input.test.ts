@@ -50,6 +50,7 @@ test("broken entries are refused", () => {
     { ...expense, amount: -5 },
     { ...expense, amount: 10.5 },
     { ...expense, date: "2027-02-30" },
+    { ...expense, time: "25:00" },
     { ...expense, accountId: null },
     { ...expense, type: "TRANSFER", toAccountId: "cash" },
     { ...expense, paidById: "riya", participants: [{ personId: "riya" }] },
@@ -66,6 +67,14 @@ test("only income can be a refund", () => {
   assert.ok(result.ok);
   assert.equal(result.value.refundOfId, "headphones");
   assert.equal(parseEntryInput(refund).ok, false);
+});
+
+test("the time is optional", () => {
+  for (const time of [undefined, null, "", "18:45"]) {
+    const result = parseEntryInput({ ...expense, time });
+    assert.ok(result.ok);
+    assert.equal(result.value.time, time || null);
+  }
 });
 
 test("tags are cleaned and deduplicated", () => {

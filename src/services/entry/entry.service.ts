@@ -10,6 +10,7 @@ import { getBudgetEntryWhere } from "@/lib/budget/budget-where";
 import { prisma } from "@/lib/database/prisma";
 import { isDuplicateError } from "@/lib/database/prisma-errors";
 import { fromDateKey, toDateKey, todayKey } from "@/lib/date/date";
+import { NEWEST_FIRST, OLDEST_FIRST } from "@/lib/entry/entry-order";
 import { getRefundShare } from "@/lib/entry/refund";
 import { parseIcon, parseTone } from "@/lib/icon/icon-input";
 import { formatMoney } from "@/lib/money/money";
@@ -53,10 +54,10 @@ const ENTRY_INCLUDE = {
 } satisfies Prisma.EntryInclude;
 
 const ORDERS = {
-  newest: [{ date: "desc" }, { createdAt: "desc" }],
-  oldest: [{ date: "asc" }, { createdAt: "asc" }],
-  largest: [{ amount: "desc" }, { date: "desc" }, { createdAt: "desc" }],
-  smallest: [{ amount: "asc" }, { date: "desc" }, { createdAt: "desc" }],
+  newest: NEWEST_FIRST,
+  oldest: OLDEST_FIRST,
+  largest: [{ amount: "desc" }, ...NEWEST_FIRST],
+  smallest: [{ amount: "asc" }, ...NEWEST_FIRST],
 } satisfies Record<EntrySort, Prisma.EntryOrderByWithRelationInput[]>;
 
 type EntryRow = Prisma.EntryGetPayload<{ include: typeof ENTRY_INCLUDE }>;
@@ -98,6 +99,7 @@ function toEntryView(entry: EntryRow): EntryView {
     ),
     refundOfId: entry.refundOfId,
     date: toDateKey(entry.date),
+    time: entry.time,
     detail,
     tags: entry.tags.map(({ name }) => name),
   };
@@ -177,7 +179,7 @@ export async function getEntryDraft(
       },
       refunds: {
         select: { id: true, title: true, date: true, amount: true },
-        orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+        orderBy: OLDEST_FIRST,
       },
     },
   });
@@ -194,6 +196,7 @@ export async function getEntryDraft(
     isRecord: entry.isRecord,
     amount: Number(entry.amount),
     date: toDateKey(entry.date),
+    time: entry.time,
     accountId: entry.accountId,
     toAccountId: entry.toAccountId,
     categoryId: entry.categoryId,

@@ -13,12 +13,14 @@ import {
   dateSchema,
   McpToolError,
   referenceSchema,
+  timeSchema,
   toRupees,
 } from "@/lib/mcp/mcp-tool";
 import { parseMoney } from "@/lib/money/money";
 
 export const importEntrySchema = z.strictObject({
   date: dateSchema,
+  time: timeSchema.optional(),
   amount: amountSchema,
   title: z.string().min(1).max(ENTRY_LIMITS.title),
   type: z.enum(ENTRY_TYPES.map(({ value }) => value)).default("EXPENSE"),
